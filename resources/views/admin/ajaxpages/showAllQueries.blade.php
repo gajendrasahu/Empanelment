@@ -31,7 +31,7 @@ $isBrodcasted	=	0;
 	<table class="mytable pd-8" border="1">
 		<tr>
 			<td>
-				<b>Pre-bid query forwarded to the department / project manager on {{date('d\-m\-Y, h:i A',strtotime($isForwarded->creationdate))}}</b>
+			<b>Pre-bid query forwarded to the department / project manager on {{date('d\-m\-Y, h:i A',strtotime($isForwarded->creationdate))}}</b>
 			</td>
 		</tr>
 		@if($isForwarded->message)

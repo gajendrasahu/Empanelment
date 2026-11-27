@@ -6,7 +6,7 @@ $now = \Carbon\Carbon::now();
 <tr>
 	<td class="center">{{$loop->iteration}}</td>
 	<td>@if($item->project_name) {{$item->project_name}}@endif</td>
-	<td><b>{{$item->eoinumber}}</b></td>
+	<td><b>{{$item->eoinumber}}</b><br>{{$item->engagementname}}</td>
 	<td>@if($item->name) <br> {{$item->name}}@endif</td>
 	<td nowrap style="font-weight:bold; text-align:center;">
 		{{$item->demand_note_count}} | <span class="format-indian" style="font-size:14px; font-weight:bold!important;" data-value="{{$item->total_demand_note_value}}"></span> | <span class="format-indian" style="font-size:14px; font-weight:bold!important;" data-value="{{$item->total_received_amount}}"></span>

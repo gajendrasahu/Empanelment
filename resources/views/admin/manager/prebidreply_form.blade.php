@@ -115,13 +115,25 @@ $t=0;
 			</td>
 		</tr>
 		
+		@php
+		$preCompany	=	"";
+		$newCompany	=	"";
+		@endphp
+		@foreach($data as $item)
+		@php
+		$preCompany	=	$item->companyname;
+		@endphp
+		@if($preCompany!=$newCompany)
+		<tr class="myheadbg">
+			<th class="padding-8 text-left" colspan="5">{{$item->companyname}}</th>
+		</tr>
 		<tr class="myheadbg">
 			<th class="padding-8 center width-50">S.No.</th>
 			<th class="padding-8" nowrap>Clause Reference</th>
 			<th class="padding-8" nowrap>Clause Detail</th>
 			<th class="padding-8" nowrap>Queries with Justification</th>
 			<th class="padding-8" nowrap>
-			@if($data->count()!=0)
+			@if($data->count()!=0 && $loop->iteration==1)
 			<a href="{{route('download.deptpmprebid',Crypt::encrypt($eoi->requestid))}}" style="text-decoration:none; margin-top:0px!important; margin-bottom:0px!important;">
 				<span class="btn btn-info forwardBtn gridbtn">
 					<i class="fa fa-download icon-animated-bell "></i> Download Pre-Bid Query
@@ -130,7 +142,11 @@ $t=0;
 			@endif
 			</th>
 		</tr>
-		@foreach($data as $item)
+		@php
+		$newCompany	=	$preCompany;
+		@endphp
+		@endif	
+		
 		<tr>
 			<td class="center">{{$loop->iteration}}</td>
 			<td>{!!$item->clause_reference!!}</td>
@@ -138,22 +154,22 @@ $t=0;
 			<td>{!!$item->queries_with_justification!!}</td>
 			<td>
 				{!!$item->answer!!}
-@if($item->answer)
-<br>
-@endif
-@if($prebid->prebidstatus!='BRODCASTED' && $prebid->prebidstatus!='REPLIED')
-<button type="button"
-    class="btn btn-info myfrmbtn forwardBtn width-200 right"
-    data-url="{{route('updateprebid.pmresponse',Crypt::encrypt($eoi->requestid))}}"
-    data-value="{{Crypt::encrypt($item->questionid)}}"
-    data-clause_reference="{{ $item->clause_reference }}"
-    data-clause_detail="{{ $item->clause_detail }}"
-    data-justification="{{ $item->queries_with_justification }}"
-	data-answer="{{ $item->answer }}">
-    
-    <i class="fa fa-mail-forward"></i> Update Response
-</button>
-@endif
+					@if($item->answer)
+					<br>
+					@endif
+					@if($prebid->prebidstatus!='BRODCASTED' && $prebid->prebidstatus!='REPLIED')
+					<button type="button"
+						class="btn btn-info myfrmbtn forwardBtn width-200 right"
+						data-url="{{route('updateprebid.pmresponse',Crypt::encrypt($eoi->requestid))}}"
+						data-value="{{Crypt::encrypt($item->questionid)}}"
+						data-clause_reference="{{ $item->clause_reference }}"
+						data-clause_detail="{{ $item->clause_detail }}"
+						data-justification="{{ $item->queries_with_justification }}"
+						data-answer="{{ $item->answer }}">
+						
+						<i class="fa fa-mail-forward"></i> Update Response
+					</button>
+					@endif
 			</td>
 		</tr>
 		@endforeach

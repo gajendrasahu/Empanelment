@@ -11,18 +11,14 @@
 				<div class="card-header">
 					<h4 class="font-16 font-bold">Demand Note Group Details</h4>
 				</div>
-
 				<div class="card-body mt-10">
-
 					<table class="table table-bordered">
-
 						<tr>
 							<td class="myheadbg width-150">Demand Note Group</td>
 							<td colspan="3">
 								<b>{{ $vendorFunding->demand_note_group_uuid ?: '-' }}</b>
 							</td>
 						</tr>
-
 						<tr>
 							<td class="myheadbg width-150">Department</td>
 							<td>
@@ -30,11 +26,10 @@
 							</td>
 
 							<td class="myheadbg width-150">Financial Year</td>
-							<td>
+							<td class="no_wrap">
 								{{ $vendorFunding->financial_year ?: '-' }}
 							</td>
 						</tr>
-
 						<tr>
 							<td class="myheadbg">Request / EOI</td>
 							<td>
@@ -42,42 +37,34 @@
 							</td>
 
 							<td class="myheadbg">Order</td>
-							<td>
+							<td class="no_wrap">
 								{{ $vendorFunding->order_id ?: '-' }}
 							</td>
 						</tr>
-
 						<tr>
 							<td class="myheadbg">Project</td>
 							<td>
-								{{ $vendorFunding->project_id ?: '-' }}
+								{{ $vendorFunding->engagementname ?: '-' }}
 							</td>
 
 							<td class="myheadbg">Demand Note Date</td>
-							<td>
+							<td class="no_wrap">
 								{{ $vendorFunding->demand_note_date ? date('d-m-Y',strtotime($vendorFunding->demand_note_date)) : '-' }}
 							</td>
 						</tr>
-
 					</table>
-
 				</div>
-
 			</div>
 
 
 			<div class="card mt-10">
-
 				<div class="card-header">
 					<h4 class="font-16 font-bold">
 						Vendor Payment Advance
 					</h4>
 				</div>
-
 				<div class="card-body mt-10">
-
 					<table class="table table-bordered">
-
 						<tr>
 							<td class="myheadbg width-150">
 								Demand Note No.

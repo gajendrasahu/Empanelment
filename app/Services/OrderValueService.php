@@ -63,6 +63,7 @@ class OrderValueService
 				}
 
                 $salary 	= 	$this->calculateSalary($currentStart,$slabEnd,$basePrice);
+				Log::info("Slab =".$salary);
 				$operating	=	$salary*($pricing->operatingmargin/100);
                 $gst 		=	($salary+$operating) * ($pricing->tax/100);
                 $withGst	= 	($salary+$operating) + $gst;
@@ -105,7 +106,7 @@ class OrderValueService
 					'rows' 		=> 	$resourceRows
 				];
 			}
-			if($pricing->categoryid==1)
+			if($pricing->categoryid==1 || $pricing->categoryid==3)
 			{
 				$result[] = [
 					'role' 				=> 	$resource->role,

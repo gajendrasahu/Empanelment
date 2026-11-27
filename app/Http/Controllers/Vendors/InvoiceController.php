@@ -39,7 +39,7 @@ class InvoiceController extends Controller
 		});		
 	}
 
-    public function submitInvoice(Request $request)
+    public function submitInvoice(Request $request,$recordid=NULL)
 	{
         Session::put('adminmenu','vendorinvoices');
 		Session::put('adminsubmenu','submitinvoice');
@@ -111,8 +111,18 @@ class InvoiceController extends Controller
 						->get();
 			
 		}
+		$orderid	=	NULL;
+		$month		=	NULL;
+		$year		=	NULL;
 		
-        return view('admin/vendors/submit_invoice',compact('months','years','token','orders'));
+		if(!empty($recordid))
+		{
+			$order	=	DB::table('vendor_invoices')->where('recordid',Crypt::decrypt($recordid))->first() ?? NULL;
+			$orderid=	$order->orderid;
+			$month	=	$order->mpr_month;
+			$year	=	$order->mpr_year;
+		}
+        return view('admin/vendors/submit_invoice',compact('months','years','token','orders','recordid','orderid','month','year'));
     }
 
     public function storeInvoice(Request $request)
@@ -232,6 +242,20 @@ class InvoiceController extends Controller
 				$invoice_file= $request->file('invoice_file')->store('uploads/invoice_files','public');
 			}
 			
+			$oldid		=	0;
+			$isreplaced	=	0;
+			
+			if(!empty($request->record_id))
+			{
+				$oldid		=	Crypt::decrypt($request->record_id);
+				$isreplaced	=	1;
+				DB::table('vendor_invoices')
+				->where('recordid',Crypt::decrypt($request->record_id))
+				->update([
+					'isReplaced'	=>	1
+				]);
+			}
+			
 			DB::table('vendor_invoices')->insert([
 				'request_date'		=>	date('Y\-m\-d'),
 				'mpr_month'			=>	$validatedData['mpr_month'],
@@ -249,9 +273,13 @@ class InvoiceController extends Controller
 				'userid'			=>	$this->usr->userid,
 				'vendorid'			=>	DB::table('vendor_tbl')->where('userid',$this->usr->userid)->value('vendorid'),
 				'orderid'			=>	$validatedData['order_id'] ?? NULL,
-				'subuserid'			=>	session('subUserId') ?? NULL
+				'subuserid'			=>	session('subUserId') ?? NULL,
+				'oldRecordid'		=>	$oldid,
 			]);
-			return back()->with('success','Invoice details have been successfully saved.');
+
+			//return back()->with('success','Invoice details have been successfully saved.');
+			
+			return redirect()->route('submit.invoice')->with('success','Invoice details have been successfully saved.');
 		}
 		catch(QueryException $e)
 		{
@@ -348,7 +376,6 @@ class InvoiceController extends Controller
 
     public function getInvoiceData(Request $request)
 	{
-	
 		$userId			= 	$request->session()->get('userId');
 		$vendorId		= 	$request->session()->get('vendorId') ?? 0;
 
@@ -363,37 +390,36 @@ class InvoiceController extends Controller
 		$subUserId		=	session('subUserId') ?? NULL;
 		
         $data 			= 	DB::table('vendor_invoices as a')
-								->select('a.*','c.project_name','d.name')
-								->leftJoin('vendor_tbl as b','b.vendorid','=','a.vendorid')
-								->leftJoin('eoi_work_order as c','c.orderid','=','a.orderid')
-								->leftJoin('users_tbl as d','d.userid','=','a.subuserid')
-								->when($pagesearch != '', function ($query) use ($pagesearch) {
-									$query->where(function ($q) use ($pagesearch) {
-										$q->where('a.invoice_number', 'like', '%' . $pagesearch . '%');
-									});
-								})
-								->when($mpr_month!=0,function($query) use ($mpr_month){
-									return $query->where('a.mpr_month','=',$mpr_month);
-								})
-								->when($mpr_year!=0,function($query) use ($mpr_year){
-									return $query->where('a.mpr_year','=',$mpr_year);
-								})
-								->when($subUserId!=NULL,function($query) use ($subUserId){
-									return $query->where('c.subuserid',$subUserId);
-								})
-								->when($subuser_id!=NULL,function($query) use ($subuser_id){
-									return $query->where('c.subuserid',$subuser_id);
-								})
-								->when($order_id!=NULL,function($query) use ($order_id){
-									return $query->where('a.orderid',$order_id);
-								})
-								->where('a.userid',$userId)
-								->orderBy('a.request_date','DESC')
-								->paginate($pagesize,['*'],'page',$currentPage);
+							->select('a.*','c.project_name','d.name')
+							->leftJoin('vendor_tbl as b','b.vendorid','=','a.vendorid')
+							->leftJoin('eoi_work_order as c','c.orderid','=','a.orderid')
+							->leftJoin('users_tbl as d','d.userid','=','a.subuserid')
+							->when($pagesearch != '', function ($query) use ($pagesearch) {
+								$query->where(function ($q) use ($pagesearch) {
+									$q->where('a.invoice_number', 'like', '%' . $pagesearch . '%');
+								});
+							})
+							->when($mpr_month!=0,function($query) use ($mpr_month){
+								return $query->where('a.mpr_month','=',$mpr_month);
+							})
+							->when($mpr_year!=0,function($query) use ($mpr_year){
+								return $query->where('a.mpr_year','=',$mpr_year);
+							})
+							->when($subUserId!=NULL,function($query) use ($subUserId){
+								return $query->where('c.subuserid',$subUserId);
+							})
+							->when($subuser_id!=NULL,function($query) use ($subuser_id){
+								return $query->where('c.subuserid',$subuser_id);
+							})
+							->when($order_id!=NULL,function($query) use ($order_id){
+								return $query->where('a.orderid',$order_id);
+							})
+							->where('a.userid',$userId)
+							->where('a.isReplaced',0)
+							->orderBy('a.request_date','DESC')
+							->paginate($pagesize,['*'],'page',$currentPage);
 				
 		return view('admin/vendors/ajaxpages/invoicehistoryTable', ['data' => $data]);
 
     }
-	
-
 }

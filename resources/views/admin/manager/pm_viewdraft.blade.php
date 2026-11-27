@@ -119,7 +119,7 @@ $preferred[3]	=	'Both';
 								<div class="section-block-detail">
 									<div class="section-header-detail">
 										<span class="material-icons">group_add</span> <!-- Hamburger menu icon -->
-										&nbsp;<h2 class="section-title-detail">Team Requirement [Preferred Firm Tier : {{$preferred[$data->tier_choice]}}]</h2>
+										&nbsp;<h2 class="section-title-detail">Team Requirement @if($data->categoryid!=3)[Preferred Firm Tier : {{$preferred[$data->tier_choice]}}]@endif</h2>
 									</div>
 
 									@foreach($html as $row)

@@ -4,6 +4,7 @@
 $t=1;
 @endphp
 <div class="main-content">
+
 	<div class="main-content-inner">
 			<div class="page-content" style="padding:10px 15px!important;">
 				<div class="ace-settings-container" id="ace-settings-container"></div>

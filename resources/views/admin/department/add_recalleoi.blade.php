@@ -6,6 +6,27 @@ $preferred[1]	=	'Tier - I';
 $preferred[2]	=	'Tier - II';
 $preferred[3]	=	'Both';
 
+$calls	=	$data->call_number+1;
+if($calls==2)
+{
+	$calls	=	"2nd Call for";
+}
+else if($calls==3)
+{
+	$calls	=	"3rd Call for";
+}
+else if($calls==4)
+{
+	$calls	=	"4th Call for";
+}
+else if($calls==5)
+{
+	$calls	=	"5th Call for";
+}
+else
+{
+	
+}
 @endphp
 
 <div class="main-content">
@@ -20,7 +41,7 @@ $preferred[3]	=	'Both';
 		@if(in_array(1,Session::get('actions')))
 			<li class="active">
 				<a data-toggle="tab" href="#home" class="form-label">
-					<i class="green ace-icon fa fa-calendar bigger-120 datalist" style="vertical-align:text-top;"></i> Re-Call EoI
+					<i class="green ace-icon fa fa-calendar bigger-120 datalist" style="vertical-align:text-top;"></i> EoI Next Call
 				</a>
 			</li>
 		@endif
@@ -83,12 +104,9 @@ $preferred[3]	=	'Both';
 				@csrf
 				<div class="form-group">
 					<div class="content-detail">
-					
+					<input type="text" class="form-control" name="project_title" id="project_title" value="{{ $calls." ".$data->projecttitle }}">
 						<div class="ui-card-detail">
 							<div>
-								<div class="title-detail">
-									<i class="material-icons-outlined">topic</i> {{ $data->projecttitle }}
-								</div>
 								<div class="details-detail lh-30">
 									<input type="hidden" name="form_token" id="form_token" value="{{$token}}">
 									<input type="hidden" name="request_id" id="request_id" value="{{Crypt::encrypt($data->requestid)}}">
@@ -102,9 +120,10 @@ $preferred[3]	=	'Both';
 							</div>
 						</div>
 						<div class="section-block-detail font-14 lh-25" style="padding:10px 40px;">
-							<i class="fa fa-info-circle"></i> You are about to submit the second call for EoI. Once this re-call EoI is submitted, it cannot be reverted.							
+							<i class="fa fa-info-circle"></i> You are about to submit the next call for EoI. Once this call EoI is submitted, it cannot be reverted.							
 						</div>
 						@if($data->eoistatus == 3 && date('Y\-m\-d',strtotime($data->deadlinedate))<date('Y\-m\-d'))
+						@if($data->iscancelled==0)
 						<div class="section-block-detail">
 							<table style="width:100%;">
 								<tr>
@@ -114,6 +133,7 @@ $preferred[3]	=	'Both';
 								</tr>
 							</table>
 						</div>
+						@endif
 						@endif
 
 

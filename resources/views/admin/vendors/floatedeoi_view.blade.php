@@ -143,11 +143,11 @@ use Carbon\Carbon;
 		<td class="text-center">
 		@php
 			$deadline	= !empty($data->deadlinedate) ? \Carbon\Carbon::parse($data->deadlinedate) : null;
-			$prebidLast = !empty($data->prebidlastdate) ? \Carbon\Carbon::parse($data->prebidlastdate)->setTime(17, 30, 0) : null;
+			$prebidLast = !empty($data->prebidlastdate) ? \Carbon\Carbon::parse($data->prebidlastdate) : null;
 			$today 		= \Carbon\Carbon::today();
 		@endphp
 
-		@if($prebidLast && $prebidLast->isFuture())
+		@if($prebidLast->isFuture())
 			{{-- Pre-bid still active or ending today --}}
 			<button type="button" class="view-all-btn animated flipInX delay-03" disabled style="margin-right:50px;">
 				<span class="fa fa-hand-o-right"></span>
@@ -161,7 +161,7 @@ use Carbon\Carbon;
 				Deadline for proposal submission is over.
 				<span class="fa fa-hand-o-left"></span>
 			</button>
-		@elseif($deadline && $deadline->greaterThan(now()))
+		@elseif($deadline->greaterThan(now()))
 			<button type="button" class="view-all-btn animated flipInX delay-03" id="participateBtn" style="margin-right:50px;">
 				<span class="fa fa-hand-o-right"></span> Participate Now <span class="fa fa-hand-o-left"></span>
 			</button>

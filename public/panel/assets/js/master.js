@@ -885,8 +885,42 @@ function GetExperience(tierid,r1,htmlid,categoryid)
 	}
 }
 
+function GetCaExperience(sectorid,r1,htmlid,categoryid)
+{
+
+	if(categoryid==3)
+	{
+		var category_roleid	=	document.getElementById("role").value;
+		var token 			= 	document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+		$("#"+htmlid).empty().trigger("chosen:updated");
+		$("#experiencelevel").empty().trigger("chosen:updated");
+		$("#"+htmlid).prop("disabled", true).trigger("chosen:updated");
+		$.ajax({
+			url: ''+r1,
+			type: 'GET',
+			data: {'categoryid': categoryid,'category_roleid':category_roleid },
+			dataType: 'json',
+			success: function(data)
+			{
+				$("#experiencelevel").append("<option value=''>--Experience Level--</option>");				
+				$("#"+htmlid).append("<option value=''>--Experience--</option>");
+				$.each(data, function(index, option) {
+				$("#"+htmlid).append("<option value='" + option.value + "'>" + option.label + "</option>");
+			});			
+			
+			$("#"+htmlid).prop("disabled", false).trigger("chosen:updated");
+			
+			},
+			error: function(error) {
+			}
+		});
+	}
+}
+
+
 function GetManagerExperience(sectorid,r1,htmlid,categoryid)
 {
+
 	if(categoryid==2)
 	{
 		var sectorid	=	document.getElementById("sectorid").value;
@@ -902,6 +936,7 @@ function GetManagerExperience(sectorid,r1,htmlid,categoryid)
 				dataType: 'json',
 				success: function(data)
 				{
+
 					$("#"+htmlid).append("<option value=''>--Position--</option>");
 					$.each(data, function(index, option) {
 					$("#"+htmlid).append("<option value='" + option.value + "'>" + option.label + "</option>");
@@ -923,13 +958,45 @@ function GetManagerExperience(sectorid,r1,htmlid,categoryid)
 	if(categoryid==1)
 	{
 		var experienceid=	document.getElementById("experienceid").value;
-		var token 		= document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+		var token 		= 	document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 		$("#"+htmlid).empty().trigger("chosen:updated");
 		$("#"+htmlid).prop("disabled", true).trigger("chosen:updated");
 		$.ajax({
 			url: ''+r1,
 			type: 'GET',
 			data: {'categoryid': categoryid,'experienceid':experienceid },
+			dataType: 'json',
+			success: function(data)
+			{
+				$("#"+htmlid).append("<option value=''>--Experience Level--</option>");
+				$.each(data, function(index, option) {
+				$("#"+htmlid).append("<option value='" + option.value + "'>" + option.label + "</option>");
+			});			
+			$("#"+htmlid).prop("disabled", false).trigger("chosen:updated");
+			$("#basebudget").val("");
+			$("#baseadmincharge").val("");
+			$("#admincharge").val("");
+			$("#total").val("");
+			$("#budget").val("");
+			PopulateDuration();
+
+			
+			},
+			error: function(error) {
+			}
+		});
+	}
+	if(categoryid==3)
+	{
+		var experienceid=	document.getElementById("experienceid").value;
+		var category_roleid=	document.getElementById("role").value;
+		var token 		= 	document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+		$("#"+htmlid).empty().trigger("chosen:updated");
+		$("#"+htmlid).prop("disabled", true).trigger("chosen:updated");
+		$.ajax({
+			url: ''+r1,
+			type: 'GET',
+			data: {'categoryid': categoryid,'experienceid':experienceid,'category_roleid':category_roleid },
 			dataType: 'json',
 			success: function(data)
 			{

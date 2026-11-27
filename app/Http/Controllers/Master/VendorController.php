@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 use Illuminate\Pagination\LengthAwarePaginator;
 namespace App\Http\Controllers\Master;
@@ -22,6 +21,8 @@ use App\Http\Controllers\Master\ResourcesController;
 use App\Services\PasswordService;
 use Illuminate\Support\Facades\Log;
 use Hash;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\LoginCredentialMail;
 
 
 class VendorController extends Controller
@@ -85,7 +86,7 @@ class VendorController extends Controller
                 ->when($pagesearch!='',function($query) use ($pagesearch){
                     return $query->where('a.name','like','%'.$pagesearch.'%');
                 })
-				->whereIn('b.categoryid',[1,2])
+				->whereIn('b.categoryid',[1,2,3])
 				->where('a.isvendor','=',1)
 				->whereNull('a.isSubVendor')
                 ->orderBy('b.tierid')
@@ -136,9 +137,7 @@ class VendorController extends Controller
 		catch(QueryException $e)
 		{
 			return response()->json(['status'=>400,'message'=>'Duplicate email found for same vendors.']);
-		}			
-		
-
+		}
     }
 
     public function storeFirm(Request $request,$recordid)
@@ -244,12 +243,19 @@ class VendorController extends Controller
 									'loinumber'		=>	$validatedData['loinumber'],
 								]);
 
-				foreach($request->input('sector', []) as $sectorId) {
+
+				foreach($request->input('sector', []) as $sectorId)
+				{
 					DB::table('vendor_sector')->insert([
 						'vendorid' => $vendorId,
 						'sectorid' => $sectorId
 					]);
 				}
+
+				$weblink	=	"https://empl.cgstate.gov.in";
+				
+				Mail::to($validatedData['email'])
+				->send(new LoginCredentialMail($validatedData['companyname'],$validatedData['email'],$plainPassword,$weblink));
 
 				DB::commit();
 				return back()->with('success','Firm detail stored successfully!');				
@@ -326,13 +332,13 @@ class VendorController extends Controller
 		$userId		=	$request->session()->get('userId');
 		$vendorId	=	Crypt::decrypt($vendorid);
 		
-		$data	=	DB::table('vendor_tbl as a')
-					->select('a.*','b.email','b.mobilenumber')
-					->join('users_tbl as b','b.userid','=','a.userid')
-					->where('a.vendorid','=',$vendorId)
-					->first();
+		$data		=	DB::table('vendor_tbl as a')
+						->select('a.*','b.email','b.mobilenumber')
+						->join('users_tbl as b','b.userid','=','a.userid')
+						->where('a.vendorid','=',$vendorId)
+						->first();
 		
-		$uid	=	$data->userid;
+		$uid		=	$data->userid;
 		
 		$messages	=	DB::table('chips_vendor_communication')
 						->where(function($query) use($uid){
@@ -373,7 +379,6 @@ class VendorController extends Controller
 
     public function storeMessageVendor(Request $request)
 	{
-
 		$rules = [
 			'userid'	=>	'required',
 			'message'	=> [
@@ -435,9 +440,12 @@ class VendorController extends Controller
 			else
 			{
 				$usrid	=	DB::table('chips_vendor_communication')->where('touserid',$userId)->value('fromuserid');
-				if($usrid=== null){
+				
+				if($usrid=== null)
+				{
 					$usrid	=	1;
 				}				
+				
 				DB::table('chips_vendor_communication')
 				->insert([
 					'fromuserid'	=>	$userId,
@@ -455,9 +463,6 @@ class VendorController extends Controller
 			if($attachment!='')
 			Storage::disk('public')->delete($attachment);
 			return response()->json(['status'=>400,'message'=>'Something went wrong, please try again after some time.']);
-		}			
-		
-
+		}
     }
-	
 }

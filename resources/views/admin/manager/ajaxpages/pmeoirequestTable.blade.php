@@ -165,6 +165,19 @@ $now = \Carbon\Carbon::now();
 			];
 			
 		}
+		if($item->eoistatus==3 && date('Y\-m\-d',strtotime($item->deadlinedate))<$now)
+		{
+			if($item->iscancelled==0)
+			{
+				
+				$buttons[] = [
+					'label'	=>	'EoI Next Call',
+					'href' 	=> 	route('recall.eoi',Crypt::encrypt($item->requestid)),
+					'icon' 	=>	'fa-hand-o-right',
+				];
+				
+			}
+		}
 
     @endphp
 	

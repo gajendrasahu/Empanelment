@@ -4,6 +4,7 @@
 $t=1;
 @endphp
 <div class="main-content">
+
 	<div class="main-content-inner">
 			<div class="page-content" style="padding:10px 15px!important;">
 				<div class="ace-settings-container" id="ace-settings-container"></div>
@@ -37,7 +38,7 @@ $t=1;
 		<form name="pagedata" id="pagedata" action="#" method="post" onsubmit="return false;">
 			@csrf
 			<div class="table-responsive">
-				<table class="table-bordered table-striped mytable pd-10">
+				<table class="table-bordered mytable pd-10">
 				<thead>
 				<tr>
 					<td colspan="4" class="padding-5" style="position:relative;">
@@ -75,7 +76,7 @@ $t=1;
 						
 					</td>
 				</tr>
-				<tr class="myheadbg font-bold">
+				<tr class="bg-primary font-bold">
 					<td class="text-center no_wrap width-50">S. No.</td>
 					<td>Work Order Detail</td>
 					<td>Pending MPR Months</td>

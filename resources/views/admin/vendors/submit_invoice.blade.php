@@ -68,15 +68,16 @@
 	<select class="form-control select2" name="order_id" id="order_id" data-placeholder="Project Name" required onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" style="width:100%!important;">
 			<option value=""></option>
 			@foreach($orders as $order)
-			<option value="{{$order->orderid}}" @if(old('order_id')==$order->orderid) selected @endif>{{$order->ordernumber}} [{{$order->project_name}}]</option>
+			<option value="{{$order->orderid}}" @if(old('order_id',$orderid)==$order->orderid) selected @endif>{{$order->ordernumber}} [{{$order->project_name}}]</option>
 			@endforeach
 		</select>
-
-	<span class="text-danger">@error('mpr_month') <i
-		class="fa fa-hand-o-right"> {{ strtoupper($message) }}</i>
+	<input type="hidden" name="record_id" id="record_id" value="{{$recordid}}">
+	<span class="text-danger">@error('mpr_month') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }}</i>
 	@enderror</span>
 </div>
+
 <div class="col-sm-12">&nbsp;</div>
+
 <div class="col-sm-3">
 	Month <label id="req">*</label>
 	<input type="hidden" name="form_token" id="form_token" value="{{$token}}">
@@ -84,20 +85,18 @@
 	<select class="form-control select2" name="mpr_month" id="mpr_month" data-placeholder="Month" required onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" style="width:100%!important;">
 			<option value=""></option>
 			@foreach($months as $month)
-			<option value="{{$month['value']}}" @if(old('mpr_month')==$month['value']) selected @endif>{{$month['label']}}</option>
+			<option value="{{$month['value']}}" @if(old('mpr_month',$month)==$month['value']) selected @endif>{{$month['label']}}</option>
 			@endforeach
 		</select>
 
-	<span class="text-danger">@error('mpr_month') <i
-		class="fa fa-hand-o-right"> {{ strtoupper($message) }}</i>
-	@enderror</span>
+		<span class="text-danger">@error('mpr_month') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }}</i>@enderror</span>
 </div>
 
 <div class="col-sm-3">
 	Year <label id="req">*</label>
 	<select class="form-control select2" name="mpr_year" id="mpr_year" required onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}">
 		@foreach($years as $year)
-		<option value="{{$year['value']}}" @if(old('mpr_year')==$month['value']) selected @endif>{{$year['label']}}</option>
+		<option value="{{$year['value']}}" @if(old('mpr_year',$year)==$year['value']) selected @endif>{{$year['label']}}</option>
 		@endforeach
 	</select>
 

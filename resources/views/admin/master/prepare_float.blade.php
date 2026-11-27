@@ -23,7 +23,7 @@ $t=1;
 		</ul>
 
 	
-		<div class="tab-content no-border" style="border:1px solid #ddd; min-height:100px; padding:0px 10px;">
+<div class="tab-content no-border" style="border:1px solid #ddd; min-height:100px; padding:0px 10px;">
 @if(in_array(2,Session::get('actions')) || in_array(3,Session::get('actions')) || in_array(12,Session::get('actions')))
 <div id="recordlist" class="tab-pane in active" style="padding:0px 0px!important;">
 	<div class="row" style="padding:0px;">
@@ -165,6 +165,8 @@ $t=1;
 								@endif
 							@elseif($data->tier_choice==3)								
 								<input type="radio" name="tierid" id="tierid" value="3" class="rdo t0" style="line-height:30px; vertical-align:base; width: 14px; height:14px; margin-left:10px;" onclick="loadData('{{ route('floatingvendor.html') }}',{{$data->requestid}})" checked> <b>BOTH</b>
+							@else
+								<input type="hidden" name="tierid" id="tierid" value="0">
 							@endif
 							
 							<input type="hidden" name="emailids" id="emailids" style="width:100%;">
@@ -252,6 +254,7 @@ $t=1;
 								</td>
 
 								<td class="padding-5">
+								@if($data->isSecondCall==0)
 								<div class="ui-item-detail">
 									<label>Last Date of Pre-bid Query*</label>
 									<div class="input-group" style="width:200px;">
@@ -263,6 +266,15 @@ $t=1;
 									<span class="input-group-addon"><i class="fa fa-calendar bigger-110"></i></span>
 									</div>
 								</div>
+								@else
+								<div class="ui-item-detail">
+									<label>Last Date of Pre-bid Query</label>
+									<div class="input-group" style="width:200px;">
+									
+									<input type="text" name="prebidlastdate" id="prebidlastdate" required value="" placeholder="Not Required" style="width:200px;" disabled readonly>
+									</div>
+								</div>									
+								@endif
 								</td>
 								
 								<td class="padding-5">
@@ -333,7 +345,17 @@ $t=1;
 									</td>
 									<td colspan="2"></td>
 								</tr>
-								
+<tr>
+	<td colspan="4">
+		<textarea name="email_content" id="email_content" style="width:100%!important" rows="10" class="mt-20" placeholder="Write here email contents.."></textarea>
+	</td>
+</tr>
+<tr>
+	<td colspan="4">
+		<input type="text" class="form-control" name="emails" id="emails" placeholder="Enter emails ',' seperated">
+	</td>
+</tr>
+
 								<tr>
 								<td class="padding-5" colspan="4">
 <button type="button" style="text-transform:none!important; width:175px!important; margin-top:30px; float:left;" class="btn btn-info show-factsheet myfrmbtn" data-url="{{ route('show.factsheet',Crypt::encrypt($data->requestid)) }}">
@@ -376,8 +398,6 @@ $t=1;
 	</div>
 </div>
 @endif
-
-
 </div>
 </div>
 

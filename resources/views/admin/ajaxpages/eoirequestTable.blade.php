@@ -52,11 +52,10 @@ $now = \Carbon\Carbon::now();
 			@endif			
 			@endif
 			@if($item->eoistatus==2)
-				
 				<span class="eoi-flag eoi-flag--success action-a" title="{{$item->departmentname}}" style="background-color:green!important; color:white;">
 					<i class="fa fa-thumbs-up"></i> @if($item->ispm==0) Confirmed by Department @else Confirmed by Project Manager @endif
 				</span>
-				
+
 				@permission('prepare.draft')
 				<a href="{{route('prepare.draft',Crypt::encrypt($item->requestid))}}" class="action-a">
 					<span class="eoi-flag eoi-flag--info">
@@ -220,7 +219,6 @@ $now = \Carbon\Carbon::now();
 			@endif
 			@endif
 		@endif
-		
 	</td>
 	<td class="center width-100 v-top">@if($item->releasedate){{date('d\-m\-Y',strtotime($item->releasedate))}} @else TBD @endif</td>
 	<td class="center width-100" style="position:relative;">

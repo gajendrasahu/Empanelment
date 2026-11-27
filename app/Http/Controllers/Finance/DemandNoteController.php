@@ -82,6 +82,7 @@ class DemandNoteController extends Controller
 							'e.releasedate',
 							'p.project_name',
 							'pm.name as name',
+							'e.engagementname'
 						)
 						->selectSub(function ($q) {
 
@@ -984,7 +985,8 @@ class DemandNoteController extends Controller
 									'dept.departmentname',
 									'tm.tax_name',
 									'tm.hsn_sac_code',
-									'e.eoinumber'
+									'e.eoinumber',
+									'e.engagementname'
 								)
 								->where('dn.demand_note_group_uuid',$groupUuid)
 								->where('dn.status','Active')

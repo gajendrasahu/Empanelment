@@ -3,9 +3,7 @@
 $j=1;
 @endphp
 <table class="mytable pd-5 font-12" border="1">
-
     <tbody>
-
 		@php
 		$total_days	=	0;
 		$count_days	=	0;
@@ -79,7 +77,7 @@ $j=1;
 <table class="mytable pd-5 font-14" border="1">
 	@if($vendor->categoryid==2)
 	<tr>
-		<td class="v-top form-label">Sector {{$count_days}}</td>
+		<td class="v-top form-label">Sector</td>
 		<td class="v-top">{{ucwords(strtolower($resource->sectorname))}}</td>
 	</tr>
 	<tr>

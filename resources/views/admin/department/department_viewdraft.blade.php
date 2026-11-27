@@ -104,7 +104,7 @@ $preferred[3]	=	'Both';
 									</div>
 									
 									@if($data->eoistatus<3)
-									<a href="{{route('update.eoidetail',Crypt::encrypt($data->requestid))}}" style="position:absolute; bottom:5px; right:5px;">
+									<a href="{{route('update.depteoidetail',Crypt::encrypt($data->requestid))}}" style="position:absolute; bottom:5px; right:5px;">
 										<button type="button" class="btn btn-info padding-0-5">
 											<i class="fa fa-save"></i> Update (if required)
 										</button>

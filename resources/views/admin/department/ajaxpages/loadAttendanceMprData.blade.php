@@ -81,7 +81,7 @@
 						<input type="text" name="leaves" id="leaves" value="{{$summary->total_leave}}" placeholder="0" class="width-50 center" onchange="CalculateSalary()" autocomplete="off">
 					</td>
 					<td class="center">
-						<input type="text" name="holidays" id="holidays" value="{{$summary->total_holiday}}" placeholder="0" class="width-50 center" onchange="CalculateSalary()" autocomplete="off">
+						<input type="text" name="holidays" id="holidays" readonly value="{{$summary->total_holiday}}" placeholder="0" class="width-50 center" onchange="CalculateSalary()" autocomplete="off">
 					</td>
 				</tr>
 				@endif
@@ -309,7 +309,7 @@ function approveResourceMpr(rl,mprid,deploymentid)
 	var count_days			=	Number(document.getElementById('count_days').value);
 	var net_salary			=	Number(document.getElementById('net_salary').value);
 	var calculated_salary	=	Number(document.getElementById('calculated_salary').value);
-	if((net_salary-calculated_salary)>1)
+	if((calculated_salary-net_salary)>1)
 	{
 		$(".aprBtn").prop("disabled","");
 		bootbox.alert("The approved salary cannot exceed the submitted salary. Please check and try again.");

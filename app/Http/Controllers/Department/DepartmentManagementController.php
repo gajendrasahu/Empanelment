@@ -878,7 +878,7 @@ class DepartmentManagementController extends Controller
 		$is_expired		=	$request->input('is_expired');
 		
         $data 			= 	DB::table('eoi_work_order as a')
-								->select('a.*','b.jobcategory','c.companyname','c.contactperson','f.departmentname',DB::raw('CASE WHEN pd.orderid IS NULL THEN 1 ELSE 0 END as isDeployed'),DB::raw('(SELECT COUNT(*) FROM eoi_resource_deployment erd WHERE erd.orderid = a.orderid AND erd.name IS NOT NULL AND erd.deployment_date IS NOT NULL) as resourcedeployed'),DB::raw('(SELECT COUNT(*) FROM eoi_resource_deployment erd WHERE erd.orderid = a.orderid) as totalresources'))
+								->select('a.*','b.jobcategory','c.companyname','c.contactperson','c.shortname','f.departmentname',DB::raw('CASE WHEN pd.orderid IS NULL THEN 1 ELSE 0 END as isDeployed'),DB::raw('(SELECT COUNT(*) FROM eoi_resource_deployment erd WHERE erd.orderid = a.orderid AND erd.name IS NOT NULL AND erd.deployment_date IS NOT NULL) as resourcedeployed'),DB::raw('(SELECT COUNT(*) FROM eoi_resource_deployment erd WHERE erd.orderid = a.orderid) as totalresources'))
 								->leftJoin('jobcategory_tbl as b','b.categoryid','=','a.categoryid')
 								->leftJoin('vendor_tbl as c','c.vendorid','=','a.vendorid')
 								->leftJoin('pending_deployment as pd','pd.orderid','=','a.orderid')

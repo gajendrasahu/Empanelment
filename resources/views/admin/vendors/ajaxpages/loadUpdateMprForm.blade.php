@@ -197,7 +197,7 @@
 		</td>
 	</tr>
 	<tr class="trData{{$ind}} rowData" style="display:none;">
-		<td colspan="14" class="tdData{{$ind}}" style="padding:0px!important;"></td>
+		<td colspan="15" class="tdData{{$ind}}" style="padding:0px!important;"></td>
 	</tr>
 	@php
 		$actual		=	$actual+$resource->actual_salary;

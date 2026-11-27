@@ -6,7 +6,7 @@ $i=1
     <td style="width:30px; text-align:center;" nowrap>{{ $i++ }}</td>
     <td nowrap>{{ $item->ratelist_name }}</td>
 	<td nowrap>{{ $item->sectorname }}</td>
-	<td nowrap>{{ $item->consultantposition }}</td>
+	<td nowrap>@if(empty($item->role)){{ $item->consultantposition }}@else {{ $item->role }} @endif</td>
 	<td nowrap>{{ $item->tiername }}</td>
 	<td nowrap>{{ $item->workexperience }}</td>
 	<td nowrap>@if($item->experiencelevel!=0) {{ $item->experiencelevel }} @endif</td>

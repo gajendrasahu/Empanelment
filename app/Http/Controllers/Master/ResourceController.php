@@ -784,19 +784,32 @@ class ResourceController extends Controller
 						]);
 					}				
 				}				
-				$categoryid	=	DB::table('eoi_work_order')->where('orderid',$resource->orderid)->value('categoryid');
-				$user_id	=	DB::table('users_tbl')->insertGetId([
-									'name'			=>	$validatedData['name'] ?? NULL,
-									'mobilenumber'	=>	$validatedData['mobilenumber'] ?? NULL,
-									'email'			=>	$validatedData['email'] ?? NULL,
-									'password'		=>	$hashedPassword,
-									'pass_word'		=>	$plainPassword,
-									'isresource'	=>	1,
-									'issuper'		=>	1,
-									'isactive'		=>	1,
-									'usertype'		=>	'RESOURCE'
-								]);
 				
+				$categoryid	=	DB::table('eoi_work_order')->where('orderid',$resource->orderid)->value('categoryid');
+				
+				
+				$existUser	=	DB::table('users_tbl')
+								->where('mobilenumber',$validatedData['mobilenumber'])
+								->orWhere('email',$validatedData['email'])
+								->first();
+				if($existUser)
+				{
+					$user_id	=	$existUser->userid;
+				}
+				else
+				{
+					$user_id	=	DB::table('users_tbl')->insertGetId([
+										'name'			=>	$validatedData['name'] ?? NULL,
+										'mobilenumber'	=>	$validatedData['mobilenumber'] ?? NULL,
+										'email'			=>	$validatedData['email'] ?? NULL,
+										'password'		=>	$hashedPassword,
+										'pass_word'		=>	$plainPassword,
+										'isresource'	=>	1,
+										'issuper'		=>	1,
+										'isactive'		=>	1,
+										'usertype'		=>	'RESOURCE'
+									]);
+				}
 				DB::table('resource_tbl')->insert([
 					'orderid'			=>	$resource->orderid,
 					'userid'			=>	$user_id,
@@ -826,13 +839,20 @@ class ResourceController extends Controller
 			}
 			else
 			{
-				DB::table('users_tbl')
-				->where('userid',$resource->userid)
-				->update([
-					'name'			=>	$validatedData['name'] ?? NULL,
-					'mobilenumber'	=>	$validatedData['mobilenumber'] ?? NULL,
-					'email'			=>	$validatedData['email'] ?? NULL,
-				]);
+				$existUser	=	DB::table('users_tbl')
+								->where('mobilenumber',$validatedData['mobilenumber'])
+								->orWhere('email',$validatedData['email'])
+								->first();
+				if(!$existUser)
+				{
+					DB::table('users_tbl')
+					->where('userid',$resource->userid)
+					->update([
+						'name'			=>	$validatedData['name'] ?? NULL,
+						'mobilenumber'	=>	$validatedData['mobilenumber'] ?? NULL,
+						'email'			=>	$validatedData['email'] ?? NULL,
+					]);
+				}
 				
 				DB::table('resource_tbl')
 				->where('userid',$resource->userid)
@@ -933,7 +953,7 @@ class ResourceController extends Controller
 			
 			return response()->json([
 				'status' 	=> 	500,
-				'message'	=> 	$e->getMessage()
+				'message'	=> 	'Hello'
 			]);
 		}
 	}

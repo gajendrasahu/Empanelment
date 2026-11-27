@@ -13,9 +13,7 @@
 	<p>If you did not request a password reset, no further action is required. Your account will remain secure, and you may safely ignore this email.</p>
 	<p>If you experience any issues accessing your account, please contact the system administrator or support team.</p>
     <br>
-    <p>Thank you,</p>
-	<p>Empanelment Portal</p>
-	<p>https://empl.cgstate.gov.in</p>
 
+	@include('emails.partials.footer')
 </body>
 </html>

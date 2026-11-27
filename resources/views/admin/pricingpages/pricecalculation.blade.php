@@ -36,14 +36,14 @@ td
 }
 </style>
 <tr>
-	<th colspan="8" class="text-left">Pricing Details - {{$tier->tiername}} @if($startDate)(Effective from {{date('d\-m\-Y',strtotime($startDate))}})@endif</th>
+	<th colspan="8" class="text-left">Pricing Details - @if($tier) {{$tier->tiername}} @endif @if($startDate)(Effective from {{date('d\-m\-Y',strtotime($startDate))}})@endif</th>
 </tr>
 <tr>
 	@if($categoryid==2)
 	<th class="text-left">Sector</th>
 	<th class="text-left">Position</th>
 	@endif
-	@if($categoryid==1)
+	@if($categoryid==1 || $categoryid==3)
 	<th class="text-left">Role</th>
 	<th class="text-left">Experience</th>
 	@endif
@@ -85,7 +85,7 @@ $rowCount	=	count($resource['rows']);
 	<td class="v-top text-left" rowspan="{{ $rowCount }}">{{ ucwords(strtolower($resource['sector'])) }}</td>
 	<td class="v-top text-left" rowspan="{{ $rowCount }}">{{ $resource['resource'] }}</td>
 	@endif
-	@if($categoryid==1)
+	@if($categoryid==1 || $categoryid==3)
 	<td class="v-top text-left" rowspan="{{ $rowCount }}">{{ ucwords(strtolower($resource['role'])) }}</td>
 	<td class="v-top text-left" rowspan="{{ $rowCount }}">{{ $resource['experience'] }} [Level - {{ $resource['experiencelevel'] }}]</td>
 	@endif
@@ -118,14 +118,14 @@ $total_admin	=	$total_admin+$row['admin'];
 @endforeach
 
 <tr>
-<td colspan="4"><b>Grand Total for {{$tier->tiername}}</b></td>
+<td colspan="4"><b>Grand Total for @if($tier) {{$tier->tiername}} @endif</b></td>
 @if($categoryid==2)
 <td class="text-right"><b class="format-indian" data-value="{{$total_resource}}"></b></td>
 <td class="text-right"><b class="format-indian" data-value="{{$total_gst}}"></b></td>
 <td class="text-right"><b class="format-indian" data-value="{{$total_admin}}"></b></td>
 <td class="text-right"><b class="format-indian" data-value="{{ $data['grand_total'] }}"></b></td>
 @endif
-@if($categoryid==1)
+@if($categoryid==1 || $categoryid==3)
 <td class="text-right"><b class="format-indian" data-value="{{$total_resource}}"></b></td>
 <td class="text-right"><b class="format-indian" data-value="{{$total_operating}}"></b></td>
 <td class="text-right"><b class="format-indian" data-value="{{$total_gst}}"></b></td>

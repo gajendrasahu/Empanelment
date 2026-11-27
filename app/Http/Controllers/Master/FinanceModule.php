@@ -358,6 +358,7 @@ class FinanceModule extends Controller
 										return $query->where('a.paid_value','=',NULL);
 									}
 								})
+								->where('a.isReplaced',0)
 								->orderBy('a.request_date','DESC')
 								->paginate($pagesize,['*'],'page',$currentPage);
 				

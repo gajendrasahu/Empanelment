@@ -1,4 +1,5 @@
 <div class="col-sm-12 dashboard-cards-row">
+
 	@permission('eoi.requestlist')
 	<div class="col-sm-2">
 	<a href="{{route('eoi.requestlist',['firm_type'=>$firm_type])}}">

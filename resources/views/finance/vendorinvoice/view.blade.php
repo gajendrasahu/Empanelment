@@ -13,9 +13,33 @@ $t = 0;
 
 			<form id="frmVendorInvoice" enctype="multipart/form-data">
 				@csrf
-
 				<!-- Vendor Invoice Details -->
 				<div class="card">
+
+					<div class="card-header">
+						<strong class="font-16">@if($invoice->isprojectmanager==0) Department @else Project Manager @endif Details</strong>
+					</div>
+
+					<div class="card-body mt-10">
+						<div class="row">
+							<div class="col-md-6">
+								<label>@if($invoice->isprojectmanager==0) Department Name @else Project Manager Name @endif</label>
+								<div class="bg-light">
+									{{ $invoice->departmentname ?: '-' }}
+								</div>
+							</div>
+							<div class="col-md-6">
+								<label>Official Email</label>
+								<div class="bg-light">
+									{{ $invoice->officialemail ?: '-' }}
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Vendor Invoice Details -->
+				<div class="card mt-10">
 
 					<div class="card-header">
 						<strong class="font-16">Vendor Invoice Details</strong>

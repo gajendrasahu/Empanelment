@@ -5,7 +5,7 @@ $i=1
 <tr id="item-{{ $i }}">
     <td style="width:30px;" class="myrectd" nowrap>{{ $i++ }}</td>
     <td nowrap>{{ $item->name }}</td>
-    <td nowrap>{{ $item->email }}<br>{{ $item->pass_word }}</td>
+    <td nowrap>{{ $item->email }}</td>
     <td nowrap>{{ $item->mobilenumber }}</td>
 	<td nowrap class="width-100">
 	@permission('set.userpermission')

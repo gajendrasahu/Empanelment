@@ -21,6 +21,11 @@ use Illuminate\Support\Facades\Crypt;
 use App\Services\PasswordService;
 use Illuminate\Support\Facades\Log;
 use Hash;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\LoginCredentialMail;
+use App\Mail\CredentialMail;
+
+
 class DepartmentController extends Controller
 {
 	protected $passwordService;
@@ -62,6 +67,7 @@ class DepartmentController extends Controller
 		$eois		=	DB::table('eoi_request')->where('requestid','=',Crypt::decrypt($recordid))->get();
         return view('admin/master/requirement_add',compact('token','data','recordid','category','experience','eois'));
     }
+
 	/*REQUIREMENT RELATED CLOSED*/
     public function addDeptRequest(Request $request)
 	{        
@@ -77,6 +83,7 @@ class DepartmentController extends Controller
 		
         return view('admin/master/department_request',compact('token'));
     }
+	
     public function storeDeptRequest(Request $request,$recordid)
 	{        
         $rules = [
@@ -90,7 +97,7 @@ class DepartmentController extends Controller
 				'email:rfc,dns'
 			],
 			'officialemail'       => [
-				'nullable',
+				'required',
 				'email:rfc,dns'
 			],
 			'departmentname' 		=> 'required|max:150|regex:/^[a-zA-Z0-9\s.]+$/',
@@ -115,6 +122,7 @@ class DepartmentController extends Controller
 			'email.email' 				=> 	'Invalid email id',
 			'mobilenumber.unique' 		=> 	'This mobile number is already registered.',
 			'email.unique' 				=> 	'This email is already registered.',
+			'officialemail.required' 	=> 	'Official email is required',
 			'officialemail.email' 		=> 	'Invalid email id',
         ];
 
@@ -125,11 +133,11 @@ class DepartmentController extends Controller
 		
 		$currentDateTime= 	now();
 		$creationdate  	= 	$currentDateTime->format('Y-m-d H:i:s');
-		$submittedtoken = $request->input('form_token');
-		$sessiontoken 	= Session::pull('form_token');
+		$submittedtoken = 	$request->input('form_token');
+		$sessiontoken 	= 	Session::pull('form_token');
 		if($submittedtoken!==$sessiontoken)
 		{
-			return back()->with('fail', 'The form was submitted successfully. Additional submissions were detected and have been ignored to prevent duplication.');
+			return back()->with('fail','The form was submitted successfully. Additional submissions were detected and have been ignored to prevent duplication.');
 		}		
 
 		if($recordid==0)
@@ -140,13 +148,13 @@ class DepartmentController extends Controller
 				$hashedPassword = Hash::make($plainPassword); // Encrypt password
 				
 				$userId	=	DB::table('users_tbl')->insertGetId([
-								'name' 			=> $request->input('departmentname'),
-								'mobilenumber' 	=> $request->input('mobilenumber'),
-								'email' 		=> $request->input('email'),
-								'password' 		=> $hashedPassword,
-								'pass_word' 	=> $plainPassword,
-								'usertype' 		=> 'DEPARTMENT',
-								'otp' 			=> rand(100001,999999),
+								'name' 			=> 	$request->input('departmentname'),
+								'mobilenumber' 	=> 	$request->input('mobilenumber'),
+								'email' 		=> 	$request->input('email'),
+								'password' 		=> 	$hashedPassword,
+								'pass_word' 	=> 	$plainPassword,
+								'usertype' 		=> 	'DEPARTMENT',
+								'otp' 			=> 	rand(100001,999999),
 								'created_at'	=>	now(),
 								'isactive'		=>	1,
 								'issuper'		=>	1,
@@ -168,7 +176,12 @@ class DepartmentController extends Controller
 					'actiontakenby'		=>	$request->session()->get('userId'),
 					'address'			=>	$request->input('address')
 				]);
+				
+				$weblink	=	"https://empl.cgstate.gov.in";
 
+				Mail::to($validatedData['officialemail'])
+				->send(new LoginCredentialMail($validatedData['departmentname'],$validatedData['officialemail'],$plainPassword,$weblink));
+				
 				return back()->with('success','Department record stored successfully.');				
 			}
 			catch(QueryException $e)
@@ -185,7 +198,6 @@ class DepartmentController extends Controller
 				$officialemail	=	$validatedData['officialemail'] ?? NULL;
 				
 				DB::update('update department_tbl set departmentname=?,shortname=?,address=?,officialemail=? where departmentid=?',[$validatedData['departmentname'],$validatedData['shortname'],$validatedData['address'],$officialemail,$recordid]);
-				
 				
 				
 				DB::update('update users_tbl set name=?,mobilenumber=?,email=? where userid=?',[$validatedData['departmentname'],$validatedData['mobilenumber'],$validatedData['email'],$data->userid]);
@@ -241,6 +253,8 @@ class DepartmentController extends Controller
 		return view('admin/ajaxpages/departmentrequestTable', ['data' => $data]);
 
     }
+
+	
     public function editDeptRequest($recordid)
 	{
 		$token		=	rand('100000','999999').''.time();
@@ -373,7 +387,7 @@ class DepartmentController extends Controller
 				'digits:10'
 			],
 			'officialemail'	=> [
-				'nullable',
+				'required',
 				'email:rfc,dns'
 			],
 			'email'       => [
@@ -399,6 +413,7 @@ class DepartmentController extends Controller
 			'email.unique' 					=> 'This email is already registered.',
 			'address.required' 				=> 'Address is required',
 			'address.max' 					=> 'Maximum character length is 200',
+			'officialemail.required' 		=> 'Official email is required',
 			'officialemail.email' 			=> 'Invalid email id',
         ];
 
@@ -454,6 +469,11 @@ class DepartmentController extends Controller
 					'address'			=>	$request->input('address'),
 					'isprojectmanager'	=>	1
 				]);
+
+				$weblink	=	"https://empl.cgstate.gov.in";
+
+				Mail::to($validatedData['officialemail'])
+				->send(new LoginCredentialMail($validatedData['name'],$validatedData['officialemail'],$plainPassword,$weblink));
 
 				return back()->with('success','Project manager detail saved successfully.');
 			}
@@ -538,5 +558,107 @@ class DepartmentController extends Controller
     }
 
 
+    public function getOfficialEmails(Request $request)
+	{
+		$pagesearch	=	$request->input('pagesearch');
+		$pagesize	=	$request->input('pagesize');
+		$currentPage= 	$request->input('page', 1);
+
+		$data	=	DB::table('users_tbl as a')
+					->select('a.userid','a.name','b.officialemail','a.pass_word')
+					->leftJoin('department_tbl as b','b.userid','=','a.userid')
+					->where('a.isdepartment','=',1)
+					->whereNotNull('b.officialemail')
+					->when($pagesearch != '', function ($query) use ($pagesearch) {
+						return $query->where(function ($query) use ($pagesearch) {
+							$query->where('a.name', 'like', '%' . $pagesearch . '%')
+								->orWhere('b.departmentname', 'like', '%' . $pagesearch . '%')
+								->orWhere('a.email', 'like', '%' . $pagesearch . '%')
+								->orWhere('b.officialemail', 'like', '%' . $pagesearch . '%');
+						});
+					})
+					->orderBy('a.name')
+					->paginate($pagesize,['*'],'page',$currentPage);
+		
+		return view('admin/ajaxpages/credentialTable', ['data' => $data]);
+
+    }
+
+	public function sendCredentials(Request $request)
+	{
+		$validated = $request->validate([
+			'selected_credentials' => 'required|string',
+			'record_type' => 'required|in:DEPARTMENT,PROJECT MANAGER,VENDOR',
+		]);
+
+		$credentialIds = array_values(array_unique(
+			array_filter(
+				array_map(
+					'intval',
+					explode(',', $validated['selected_credentials'])
+				),
+				fn ($id) => $id > 0
+			)
+		));
+
+		if(empty($credentialIds))
+		{
+			return response()->json([
+				'status'  => 'error',
+				'message' => 'Please select valid user details.',
+			], 422);
+		}
+
+		$recordType = $validated['record_type'];
+		$webLink = 'https://empl.cgstate.gov.in';
+
+		if(in_array($recordType, ['DEPARTMENT', 'PROJECT MANAGER'], true))
+		{
+
+			$users	=	DB::table('users_tbl as a')
+						->join('department_tbl as b', 'b.userid', '=', 'a.userid')
+						->select(
+							'a.name',
+							'a.pass_word',
+							'b.officialemail'
+						)
+						->whereIn('b.userid', $credentialIds)
+						->whereNotNull('a.pass_word')
+						->whereNotNull('b.officialemail')
+						->where('b.officialemail', '<>', '')
+						->get();
+
+			foreach ($users as $user)
+			{
+				Mail::to($user->officialemail)
+					->send(new CredentialMail(
+						$user->name,
+						$user->officialemail,
+						$user->pass_word,
+						$webLink
+					)
+				);
+			}
+
+			return response()->json([
+				'status'  => 'success',
+				'message' => 'Login credentials processed.',
+				'count'   => $users->count(),
+			]);
+		}
+
+		// Vendor processing can be implemented here.
+		if ($recordType === 'VENDOR') {
+			return response()->json([
+				'status'  => 'error',
+				'message' => 'Vendor credential processing is not implemented yet.',
+			], 422);
+		}
+
+		return response()->json([
+			'status'  => 'error',
+			'message' => 'Invalid record type.',
+		], 422);
+	}
     
 }

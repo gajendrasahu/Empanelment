@@ -5,7 +5,7 @@ $i = 1;
 	<tr class="mytr pd-8" id="item-{{ $i }}">
 		<td style="width:30px; text-align:center;" nowrap>{{ $i++ }}</td>
 		<td nowrap class="first-column-name">{{ $item->name}}</td>
-		<td>{{ strtolower($item->email)}}<br>{{$item->pass_word}}</td>
+		<td>{{ strtolower($item->email)}}</td>
 		<td nowrap>{{ $item->tiername}}</td>
 		<td nowrap>
 			@foreach($item->sectors as $sector)

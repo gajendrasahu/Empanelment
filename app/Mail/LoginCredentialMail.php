@@ -25,10 +25,10 @@ class LoginCredentialMail extends Mailable
 		$this->password	=	$password;
 		$this->weblink	=	$weblink;
     }
-
+	
     public function build()
     {
-        return $this->subject('Your Account Has Been Created – Login Details')
+        return $this->subject('Welcome to the Empanelment Portal – Account Created Successfully')
                     ->view('emails.credential')
 					->with([
 						'name'		=>	$this->name,

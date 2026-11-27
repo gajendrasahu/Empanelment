@@ -13,6 +13,7 @@ Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT,PROJECT MANAGER'
 	Route::get('/master/recall/eoi/{requestid?}','addReCall')->name('recall.eoi');   
 	Route::post('/master/store/recall/{requestid?}','storeReCall')->name('store.recall');   
 });
+
 Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(DepartmentManagementController::class)->group(function()
 {
    Route::get('/master/add/cmtmember','addCommitteeMember')->name('add.cmtmember');   
@@ -70,7 +71,7 @@ Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(D
    
    Route::get('/master/show/prebidanswer/{recordid}','showPreBidResponse')->name('show.prebidanswer'); 
    
-   Route::get('/master/update/eoidetail/{recordid}','updateEoiDetail')->name('update.eoidetail'); 
+   Route::get('/master/update/depteoidetail/{recordid}','updateEoiDetail')->name('update.depteoidetail'); 
    Route::get('/master/update/confirm/{recordid}','updateEoiConfirmation')->name('update.confirm'); 
    
    Route::post('/load-updateform','loadUpdateFormData')->name('load-updateform');  

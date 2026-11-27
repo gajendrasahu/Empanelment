@@ -91,8 +91,6 @@
 
 <div class="main-content" style="background-color:#fdfdfd!important;">
 	<div class="main-content-inner">
-
-	
 		<div class="col-sm-12 height-space"></div>
 		<div class="col-sm-12">
 			<div class="dashboard-header">

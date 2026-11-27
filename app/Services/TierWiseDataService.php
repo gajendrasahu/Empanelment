@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
 use Exception;
-
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
 
 class TierWiseDataService
@@ -95,6 +95,80 @@ class TierWiseDataService
 					->get();
 		
     }
+	
+    public function getCaTempPrice($userid,$categoryid=NULL,$tierid=NULL,$rateid=NULL,$category_roleid=NULL)
+    {
+		return	DB::table('eoi_temp_requirement as a')
+					->select(
+						'a.projecttitle','a.projectduration','a.projectobjective','a.recordid',
+						'a.qualification','a.requirednumber','a.duration','e.remuneration as budget','e.includingtax','a.role',
+						'a.experience','a.remark','b.jobcategory',
+						'e.experiencelevel','a.employmenttype'
+					)
+					->Join('category_roles as f','f.category_roleid','=','a.category_roleid')
+					->leftJoin('jobcategory_tbl as b','b.categoryid','=','a.categoryid')
+					->leftJoin('remuneration_tbl as e', function($join) use ($rateid){
+						$join->on('e.categoryid', '=', 'a.categoryid');
+						$join->on('e.experiencelevel', '=', 'a.experiencelevel');
+						$join->on('e.category_roleid', '=', 'a.category_roleid');
+						if ($rateid !== NULL) {
+							$join->on('e.rateid', '=', 'a.rateid');
+						}
+					})
+					
+					->where('a.userid','=',$userid)
+					->where('a.categoryid','=',$categoryid)
+					->when($rateid !== NULL, function ($query) use ($rateid) {
+						return $query->where('a.rateid', $rateid);
+					})
+					->when($category_roleid !== NULL, function ($query) use ($category_roleid) {
+						return $query->where('e.category_roleid', $category_roleid);
+					})
+					->distinct()
+					->orderBy('f.category_roleid')
+					->get();
+    }
+	
+	public function getCaPrice($requestid, $categoryid = NULL, $tierid = NULL, $rateid = NULL, $category_roleid = NULL)
+	{
+		$dataRecord = DB::table('eoi_request_detail as a')
+			->select(
+				'a.recordid',
+				'a.qualification',
+				'a.duration',
+				'e.remuneration as budget',
+				'e.includingtax',
+				'a.admincharge',
+				'a.total',
+				'a.role',
+				'a.experience',
+				'a.remark',
+				'e.experiencelevel',
+				'a.employmenttype'
+			)
+			->join('category_roles as g', 'g.category_roleid', '=', 'a.category_roleid')
+			->leftJoin('remuneration_tbl as e', function ($join) use ($categoryid, $rateid, $category_roleid) {
+
+				$join->on('e.category_roleid', '=', 'a.category_roleid')
+					 ->on('e.experiencelevel', '=', 'a.experiencelevel')
+					 ->where('e.categoryid', '=', $categoryid)
+					 ->when($rateid !== NULL, function ($query) use ($rateid) {
+						 $query->where('e.rateid', $rateid);
+					 })
+					 ->when($category_roleid !== NULL, function ($query) use ($category_roleid) {
+						 $query->where('e.category_roleid', $category_roleid);
+					 });
+			})
+			->where('a.requestid', '=', $requestid)
+			->when($rateid !== NULL, function ($query) use ($rateid) {
+				$query->where('a.rateid', $rateid);
+			})
+			->orderBy('g.category_roleid')
+			->get();
+
+
+		return $dataRecord;
+	}
 
     public function getAwdPrice($requestid,$categoryid=NULL,$tierid=NULL,$rateid=NULL)
     {

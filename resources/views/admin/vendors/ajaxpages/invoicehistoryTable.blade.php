@@ -41,6 +41,20 @@ $invoice=0;
             </span>
         </a>
         @endif
+		
+		@if($item->canReplace==1 && $item->isReplaced==0)
+        <a href="{{route('submit.invoice',Crypt::encrypt($item->recordid))}}" class="action-a" style="width:150px;">
+            <span class="label label-info middle f-s-10 form-label span-content" style="width:100%; text-align:left;">
+                <i class="fa fa-refresh"></i> Replace Invoice
+            </span>
+        </a>			
+		@endif
+		@if($item->canReplace==1 && $item->isReplaced==1)
+			<br>
+            <span class="label label-info middle form-label" style="width:100%; text-align:left; width:150px;">
+                <i class="fa fa-check"></i> Invoice Replaced
+            </span>
+		@endif
 
     </div>
 </td>

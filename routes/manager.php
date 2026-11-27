@@ -17,6 +17,7 @@ Route::middleware(['isLoggedIn','check.method','role:PROJECT MANAGER'])->control
 	Route::get('/master/add/pmhiring','addPmHiring')->name('add.pmhiring');   
 	Route::post('/load-pm-form','loadFormData')->name('load-pm-form');
 	Route::post('/master/saveonly/pmeoi','saveOnlyEOI')->name('saveonly.pmeoi');
+	Route::get('/master/list/caexperiences','getCaExperienceList')->name('caexperiences.list');
 	Route::get('/master/list/pmexperiences','getPmExperienceList')->name('pmexperiences.list');
 	Route::get('/master/get/pmremuneration','getPmRemunerationAmount')->name('get.pmremuneration');
 	Route::post('/master/add/pmeoirecord','addPmEoiRecord')->name('add.pmeoirecord');		
@@ -95,6 +96,11 @@ Route::middleware(['isLoggedIn','check.method','role:PROJECT MANAGER'])->control
    Route::get('/master/add/eoiresource/{requestid?}','addEoIResource')->name('add.eoiresource');
    Route::post('/master/upload/additional/resource/letter','uploadAdditionalResourceLetter')->name('upload.additional.resource.letter');
    Route::post('/master/store/eoi/resource','storeAdditionalEoiResource')->name('store.eoi.resource');
+
+
+   Route::get('/master/update/eoidetail/{recordid}','updateEoiDetail')->name('update.eoidetail'); 
+   Route::get('/master/update/confirm/{recordid}','updateEoiConfirmation')->name('update.confirm'); 
+   
 });
 
 Route::middleware(['isLoggedIn','check.method','role:PROJECT MANAGER'])->controller(PmInvoiceController::class)->group(function()

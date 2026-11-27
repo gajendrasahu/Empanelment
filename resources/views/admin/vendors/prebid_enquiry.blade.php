@@ -123,10 +123,11 @@ use Carbon\Carbon;
 			<textarea name="queries" id="queries" class="tinymce width-full" placeholder="Queries with Justification">@if($question) {!!$question->queries_with_justification!!} @endif</textarea>
 		</td>
 	</tr>
+	<tr><td class="myheadbg font-bold" colspan="2">Single Point of Contact (SPOC)</td></tr>
 	<tr>
-		<td class="myheadbg font-bold width-250">Raised by</td>
+		<td class="myheadbg font-bold width-250">Contact Person Name</td>
 		<td>
-			<input type="text" name="contact_name" id="contact_name" value="@if($contact){{$contact->contact_name}}@endif" class="width-full" value="" placeholder="Raised by" @if($contact) @if($contact->contact_name) readonly @endif @endif>
+			<input type="text" name="contact_name" id="contact_name" value="@if($contact){{$contact->contact_name}}@endif" class="width-full" value="" placeholder="Contact Person Name" @if($contact) @if($contact->contact_name) readonly @endif @endif>
 		</td>
 	</tr>
 	<tr>
@@ -154,7 +155,7 @@ use Carbon\Carbon;
 	
 	<tr>
 		<td colspan="2" class="text-right">
-			@if(Carbon::parse($floated->prebidlastdate)->isFuture() || Carbon::parse($floated->prebidlastdate)->isToday())
+			@if(Carbon::parse($floated->prebidlastdate)->isFuture())
 				@if(!$question)
 				<button type="button" class="btn btn-info width-100 myfrmbtn addQueryBtn" tabindex="{{$t++}}">Add Query</button>
 				@else
@@ -195,7 +196,7 @@ use Carbon\Carbon;
 		<td>{!!$qry->clause_detail!!}</td>
 		<td>{!!$qry->queries_with_justification!!}</td>
 		<td>
-			@if(Carbon::parse($floated->prebidlastdate)->isFuture() || Carbon::parse($floated->prebidlastdate)->isToday())
+			@if(Carbon::parse($floated->prebidlastdate)->isFuture())
 			<a href="{{route('prebid.enquiry',['recordid'=>$recordid,'questionid'=>Crypt::encrypt($qry->questionid)])}}">
 				<i class="fa fa-edit"></i>
 			</a>
@@ -208,7 +209,7 @@ use Carbon\Carbon;
 			<input type="file" class="attachment" required name="attachment" id="attachment" accept=".pdf" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" onchange="uploadAttachment()"/>
 		</td>
 		<td class="text-right" colspan="3">
-			@if(Carbon::parse($floated->prebidlastdate)->isFuture() || Carbon::parse($floated->prebidlastdate)->isToday())
+			@if(Carbon::parse($floated->prebidlastdate)->isFuture())
 				<button type="button" class="btn btn-info myfrmbtn forwardBtn width-200 right" tabindex="{{$t++}}">
 					<i class="fa fa-mail-forward"></i> Forward to CHiPS
 				</button>
@@ -329,7 +330,7 @@ tinymce.init({
 });
 
 
-@if(Carbon::parse($floated->prebidlastdate)->isFuture() || Carbon::parse($floated->prebidlastdate)->isToday())
+@if(Carbon::parse($floated->prebidlastdate)->isFuture())
 	
 $('.addQueryBtn').on('click', function(e) {
 	$(".addQueryBtn").prop("disabled","disabled");

@@ -104,7 +104,7 @@ $t=0;
 					<td class="mytd form-label" nowrap style="width:200px; padding:4px 5px!important;">Sector</td>
 					<td class="mytd form-label" style="width:200px; padding:4px 5px!important;">Position</td>
 					@endif
-					@if($data->catid==1)
+					@if($data->catid==1 || $data->catid==3)
 					<td class="mytd form-label" style="width:200px; padding:4px 5px!important;">Position</td>
 					@endif
 					<td class="mytd form-label" style="width:200px; padding:4px 5px!important;">Experience <i class="fa fa-info-circle" title="As Per Empanelment"></i></td>		
@@ -119,14 +119,14 @@ $t=0;
 					<td class="mytd text-left" style="width:200px; padding:4px 5px!important; vertical-align:top!important;">{{ucwords(strtolower($eoi->sectorname))}}</td>
 					<td class="mytd text-left" style="width:200px; padding:4px 5px!important; vertical-align:top!important;">{{$eoi->consultantposition}}</td>
 					@endif
-					@if($data->catid==1)
+					@if($data->catid==1 || $data->catid==3)
 					<td class="mytd text-left" style="width:200px; padding:4px 5px!important; vertical-align:top!important;">
 						{{$eoi->role}}
 						
 					</td>
 					@endif
 					<td class="mytd text-left" style="width:200px; padding:4px 5px!important; vertical-align:top!important;">
-						@if($data->catid==1)
+						@if($data->catid==1 || $data->catid==3)
 							@if($eoi->experience!='')
 							{{$eoi->experience}} [L-{{$eoi->experiencelevel}}]
 							@endif
@@ -232,14 +232,14 @@ $remark = preg_replace(
 				</td>
 			</tr>
 			@endif
-			@if($data->categoryid==2 || $data->categoryid==1)
+			@if($data->categoryid==2 || $data->categoryid==1 || $data->categoryid==3)
 			<tr>
 				<td class="padding-8" style="width:200px;" nowrap>@if($data->signedcopyofeoi=='') Upload Signed EoI File* @else Replace File @endif</td>
 				<td class="padding-8" style="width:300px;">
 				<input type="file" class="form-control signedcopyofeoi" required name="signedcopyofeoi" accept=".pdf" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" />
 				</td>
 				<td class="padding-8">
-				@if($data->categoryid==2 || $data->categoryid==1)
+				@if($data->categoryid==2 || $data->categoryid==1 || $data->categoryid==3)
 					@if($data->signedcopyofeoi!='')
 					<button type="button" class="btn btn-info gridbtn replaceSignedCopyOfEoi" style="width:130px;">
 						<i class="fa fa-file-o"></i> Replace File

@@ -17,8 +17,12 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
 		$schedule->command('workorder:expiry-notifications')->dailyAt('11:00');
-		//$schedule->command('workorder:expiry-notifications')->everyMinute();
-    }
+		//$schedule->command('forwardprebid:forward-prebid-query')->everyMinute();
+		$schedule->command('forwardprebid:forward-prebid-query')->dailyAt('18:00');
+		$schedule->command('noprebid:prebid-not-received')->everyMinute();
+		$schedule->command('prebidresponse:reminder')->dailyAt('10:00');
+		
+	}
 
     /**
      * Register the commands for the application.

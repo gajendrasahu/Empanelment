@@ -31,6 +31,13 @@ $t = 1;
 		</a>
 	</li>
 @endpermission			
+
+	<li>
+		<a data-toggle="tab" href="#sendcredential" onclick="loadCredentialData(1,'{{ route('sendcredential.html') }}')">
+			<i class="green ace-icon fa fa-list bigger-120 datalist" style="vertical-align:bottom;"></i> Send Login Credential
+		</a>
+	</li>
+
 </ul>
 
 
@@ -237,6 +244,62 @@ $t = 1;
 									</div>
 								@endif
 
+<div id="sendcredential" class="tab-pane" style="padding:0px 0px!important;">
+<div class="row" style="padding:0px;">
+<div class="col-xs-12">
+<form name="credential_form" id="credential_form" action="#" method="post" onsubmit="return false;">
+	<div class="table-responsive">
+		<table class="table table-bordered table-striped table-hover pd-8"
+			id="tablerecords">
+			
+				<tr>
+					<td colspan="12">
+						<div id="tablehead">
+							<select name="page_size" id="page_size"
+								class="select2 selectbx"
+								onchange="loadCredentialData(1,'{{ route('sendcredential.html') }}')"
+								data-width="70" data-placeholder="RECORDS">
+
+								<option value="100">100</option>
+								<option value="300">300</option>
+								<option value="500">500</option>
+							</select>
+
+							<span class="input-icon">
+
+<input type="text" placeholder="Search department..." class="form-control" id="page_search" name="page_search" autocomplete="off" style="border-radius:5px; width:300px;" tabindex="<?php echo $t++;?>" />
+								<i class="ace-icon fa fa-search nav-search-icon" style="margin-top:-3px; margin-left:-5px;"></i>
+							</span>
+							
+							<button type="button" class="btn btn-info myfrmbtn width-100" tabindex="{{$t++}}" onclick="loadCredentialData(1,'{{ route('sendcredential.html') }}')">Get List</button>
+							
+							<button type="button" id="submitCredentials" class="btn btn-info myfrmbtn width-200" tabindex="{{$t++}}" onclick="sendCredentials()" disabled>
+								Send Login Credentials
+							</button>
+
+						<input type="hidden" id="selected_credentials" name="selected_credentials" class="form-control" placeholder="Selected IDs" readonly>
+						<input type="hidden" id="record_type" name="record_type" class="form-control" value="DEPARTMENT" readonly>
+							
+						</div>
+					</td>
+				</tr>
+				<tr class="myhead">
+					<td style="width:25px;" nowrap>
+						<input type="checkbox" id="all" name="all" class="chk_all">
+					</td>
+					<td nowrap style=""><b>Department Name</b></td>
+					<td nowrap style=""><b>Official Email</b></td>
+				</tr>
+			
+			<tbody class="credentialdata"></tbody>
+		</table>
+	</div>
+
+</form>
+</div>
+</div>
+</div>
+
 
 							</div>
 						</div>
@@ -271,7 +334,274 @@ $t = 1;
 				});
 		}
 
-	</script>
+		function loadCredentialData(page, r1) {
+			var pagesize = document.getElementById("page_size").value;
+			var pagesearch = document.getElementById("page_search").value;
+			$.get("" + r1,
+				{
+					page: page,
+					pagesize: pagesize,
+					pagesearch: pagesearch,
+				},
+				function (data, status) {
+					$(".credentialdata").html(data);
+				});
+		}
 
-	<script src="{{ asset('panel/assets/js/datatablePaginationWithFilter.js') }}"></script>
+
+function sendCredentials() {
+
+    var selectedCredentials	=	$("#selected_credentials").val().trim();
+	var record_type	=	$("#record_type").val().trim();
+    var submitButton		= 	$("#submitCredentials");
+
+    if(!selectedCredentials)
+	{
+        bootbox.alert("Please select at least one department.");
+        return;
+    }
+
+    submitButton.prop("disabled", true).text("Submitting...");
+
+    $.post("{{ route('send.credentials') }}", {
+        _token: "{{ csrf_token() }}",
+        selected_credentials: selectedCredentials,
+		record_type:record_type
+    }, function (response) {
+
+        if(response.status === "success")
+		{
+			bootbox.alert("Total "+response.count+" "+response.message);            
+
+            $("#all").prop("checked", false).prop("indeterminate", false);
+            $("#selected_credentials").val("");
+
+            $(".credentialdata input[type='checkbox']")
+                .prop("checked", false);
+
+        }
+		else
+		{
+            bootbox.alert(response.message || "Unable to process the request.");
+        }
+
+    }, "json")
+    .fail(function (xhr) {
+
+        var message = "A server error occurred. Please try again.";
+
+        if (xhr.responseJSON && xhr.responseJSON.message) {
+            message = xhr.responseJSON.message;
+        }
+
+        bootbox.alert(message);
+
+    })
+    .always(function () {
+
+        submitButton.text("Submit");
+
+        // Enable only if selected IDs remain
+        submitButton.prop(
+            "disabled",
+            !$("#selected_credentials").val().trim()
+        );
+
+    });
+}
+
+function updateSubmitButton() {
+    const selectedField = document.getElementById('selected_credentials');
+    const submitButton = document.getElementById('submitCredentials');
+
+    submitButton.disabled = !selectedField.value.trim();
+}
+
+function updateSelectedValues() {
+    const checkboxes = document.querySelectorAll(
+        '.credentialdata input[type="checkbox"]:checked'
+    );
+
+    document.getElementById('selected_credentials').value =
+        Array.from(checkboxes)
+            .map(checkbox => checkbox.value)
+            .join(',');
+
+    updateSubmitButton();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const selectAll = document.getElementById('all');
+    const selectedField = document.getElementById('selected_credentials');
+    const submitButton = document.getElementById('submitCredentials');
+
+    // Update selected IDs and Submit button state
+    function updateSelectedValues() {
+
+        const checkboxes = document.querySelectorAll(
+            '#sendcredential .credentialdata input[type="checkbox"]'
+        );
+
+        const checkedBoxes = Array.from(checkboxes).filter(
+            checkbox => checkbox.checked
+        );
+
+        selectedField.value = checkedBoxes
+            .map(checkbox => checkbox.value)
+            .join(',');
+
+        // Enable Submit when at least one checkbox is selected
+        submitButton.disabled = checkedBoxes.length === 0;
+
+        // Update Select All state
+        selectAll.checked =
+            checkboxes.length > 0 &&
+            checkedBoxes.length === checkboxes.length;
+
+        selectAll.indeterminate =
+            checkedBoxes.length > 0 &&
+            checkedBoxes.length < checkboxes.length;
+    }
+
+    // Select or deselect all dynamically loaded checkboxes
+    selectAll.addEventListener('change', function () {
+
+        document.querySelectorAll(
+            '#sendcredential .credentialdata input[type="checkbox"]'
+        ).forEach(function (checkbox) {
+            checkbox.checked = selectAll.checked;
+        });
+
+        updateSelectedValues();
+    });
+
+    // Handle individual checkboxes, including AJAX-loaded rows
+    document.addEventListener('change', function (event) {
+
+        if (event.target.matches(
+            '#sendcredential .credentialdata input[type="checkbox"]'
+        )) {
+            updateSelectedValues();
+        }
+    });
+
+    // Recalculate after AJAX replaces the table rows
+    const credentialBody = document.querySelector(
+        '#sendcredential .credentialdata'
+    );
+
+    if (credentialBody) {
+        new MutationObserver(function () {
+            updateSelectedValues();
+        }).observe(credentialBody, {
+            childList: true,
+            subtree: true
+        });
+    }
+
+    updateSelectedValues();
+
+});
+document.addEventListener('DOMContentLoaded', function () {
+
+    const searchInput = document.getElementById('page_search');
+
+    searchInput.addEventListener('input', function () {
+
+        const searchText = this.value.trim().toLowerCase();
+
+        const rows = document.querySelectorAll(
+            '#tablerecords tbody.credentialdata tr'
+        );
+
+        rows.forEach(function (row) {
+
+            // Skip placeholder or no-record rows
+            if (row.querySelectorAll('td').length <= 1) {
+                row.style.display = '';
+                return;
+            }
+
+            // Search only in the Department Name column (second column)
+            const departmentCell = row.cells[1];
+			const emailCell = row.cells[2];
+
+            if (departmentCell) {
+                const departmentName =
+                    departmentCell.textContent.toLowerCase();
+
+                row.style.display =
+                    departmentName.includes(searchText) ? '' : 'none';
+            }
+            if (emailCell) {
+                const departmentEmail =
+                    emailCell.textContent.toLowerCase();
+
+                row.style.display =
+                    departmentEmail.includes(searchText) ? '' : 'none';
+            }
+        });
+		updateSelectedValues();
+    });
+	
+});
+
+
+function reSetLink(email)
+{
+
+    var submitButton	= 	$("#reSetBtn");
+
+    if(!email)
+	{
+        bootbox.alert("Please provide an email address.");
+        return;
+    }
+
+    submitButton.prop("disabled", true).text("Submitting...");
+
+    $.post("{{ route('reset.password.link') }}", {
+        _token: "{{ csrf_token() }}",
+        email: email,
+		record_type:'DEPARTMENT'
+    }, function (response) {
+
+        if(response.status === "success")
+		{
+			bootbox.alert(response.message);
+        }
+		else
+		{
+            bootbox.alert(response.message || "Unable to process the request.");
+        }
+
+    }, "json")
+    .fail(function (xhr) {
+
+        var message = "A server error occurred. Please try again.";
+
+        if (xhr.responseJSON && xhr.responseJSON.message) {
+            message = xhr.responseJSON.message;
+        }
+
+        bootbox.alert(message);
+
+    })
+    .always(function () {
+
+        submitButton.text("Submit");
+
+        // Enable only if selected IDs remain
+        submitButton.prop(
+            "disabled",
+            !$("#selected_credentials").val().trim()
+        );
+
+    });
+}
+
+</script>
+
+<script src="{{ asset('panel/assets/js/datatablePaginationWithFilter.js') }}"></script>
 @endsection

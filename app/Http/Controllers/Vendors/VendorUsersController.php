@@ -194,10 +194,8 @@ class VendorUsersController extends Controller
 					'parentVendorId'=>	session('vendorId')
 				]);
 				*/
-				if($this->featureService->isEmailEnabled())
-				{
-					Mail::to($validatedData['email'])->send(new VendorUserPasswordMail($plainPassword,$validatedData['email'],$validatedData['name']));
-				}
+
+				Mail::to($validatedData['email'])->send(new VendorUserPasswordMail($plainPassword,$validatedData['email'],$validatedData['name']));
 				
 				DB::commit();
 				return back()->with('success','User detail saved successfully.');

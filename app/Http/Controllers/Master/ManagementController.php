@@ -117,9 +117,9 @@ class ManagementController extends Controller
 				]);
 				$weblink	=	"https://empl.cgstate.gov.in";
 				
-				/*
+				
 				Mail::to($validatedData['email'])->send(new LoginCredentialMail($validatedData['name'],$validatedData['email'],$plainPassword,$weblink));
-				*/
+			
 				
 				return back()->with('success','The user details have been stored successfully.');
 			}
@@ -1316,5 +1316,5 @@ class ManagementController extends Controller
 		}
 		return response()->json(['status' => true,]);
 	}	
-
+	
 }

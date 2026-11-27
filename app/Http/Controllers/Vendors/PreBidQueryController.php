@@ -68,7 +68,7 @@ class PreBidQueryController extends Controller
 			'contact_number.regex' 		=> 	'Contact number must be a valid 10 digit mobile number starting with 6, 7, 8, or 9.',
 
 			'contact_designation.required' => 'Designation is required.',
-			'contact_designation.regex' => 'The designation may only contain alphabets, spaces.'
+			'contact_designation.regex'	=> 'The designation may only contain alphabets, spaces.'
 		];
 
         $validatedData 	= $request->validate($rules,$messages);
@@ -79,6 +79,19 @@ class PreBidQueryController extends Controller
 			$floatid	=	Crypt::decrypt(Session::get('float_id'));
 			
 			$float	=	DB::table('eoi_request_floated')->where('floatid',$floatid)->first();
+			
+			$prebidlastdate	=	DB::table('eoi_request')
+								->where('requestid',$float->requestid)
+								->value('prebidlastdate');
+			
+			if(Carbon::parse($prebidlastdate)->isPast()) {
+				return response()->json([
+					'errors' => [
+						'invalid' => ['The deadline for submitting Pre-Bid Queries has passed.']
+					]
+				], 422);
+			}			
+			
 			$prebid	=	DB::table('eoi_request_prebid')
 						->where('requestid',$float->requestid)
 						->where('vendorid',$float->vendorid)
@@ -150,12 +163,28 @@ class PreBidQueryController extends Controller
 			'references'	=>	'required',
 			'details'		=>	'required',
 			'queries'  		=> 	'required',
+			'contact_name'			=>	'required|regex:/^[A-Za-z]+(?:[ .][A-Za-z]+)*$/',
+			'contact_number'		=>	'required|regex:/^[6-9][0-9]{9}$/',
+			'contact_designation'	=>	'required|required|regex:/^[A-Za-z]+(?:[ .][A-Za-z]+)*\.?$/',
+			
 		];
 		
 		$messages = [
-			'references.required'   => 	'Please enter clause reference and page number.',
-			'details.required'      => 	'Please enter clause details.',
-			'queries.required'      => 	'Please enter queries with justification.',
+			'references.required'   =>	'Please enter clause reference and page number.',
+			'details.required'      =>	'Please enter clause details.',
+			'queries.required'      =>	'Please enter queries with justification.',
+			'contact_name.required' 	=> 	'Raised by name is required.',
+			'contact_name.regex' 		=> 	'Raised by name may contain only alphabets, spaces, and one dot.',
+
+			'contact_number.required' 	=> 	'Contact number is required.',
+			'contact_number.regex' 		=> 	'Contact number must be a valid 10 digit mobile number starting with 6, 7, 8, or 9.',
+
+			'contact_number.required' 	=> 	'Contact number is required.',
+			'contact_number.regex' 		=> 	'Contact number must be a valid 10 digit mobile number starting with 6, 7, 8, or 9.',
+
+			'contact_designation.required' => 'Designation is required.',
+			'contact_designation.regex'	=> 'The designation may only contain alphabets, spaces.'
+			
 		];
 
         $validatedData 	= $request->validate($rules,$messages);
@@ -165,6 +194,18 @@ class PreBidQueryController extends Controller
 			$userId		= 	$request->session()->get('userId');
 			$floatid	=	Crypt::decrypt(Session::get('float_id'));
 			DB::beginTransaction();
+			
+			$float	=	DB::table('eoi_request_floated')->where('floatid',$floatid)->first();
+			
+			DB::table('eoi_request_prebid')
+			->where('requestid',$float->requestid)
+			->where('vendorid',$float->vendorid)
+			->update([
+				'contact_name'			=>	$validatedData['contact_name'],
+				'contact_number'		=>	$validatedData['contact_number'],
+				'contact_designation'	=>	$validatedData['contact_designation']
+			]);
+			
 			DB::table('eoi_request_prebid_query')
 			->where('questionid',Crypt::decrypt(Session::get('question_id')))
 			->update([
@@ -256,6 +297,20 @@ class PreBidQueryController extends Controller
 			$userId	= 	$request->session()->get('userId');
 			
 			$floated=	DB::table('eoi_request_floated')->where('floatid',Crypt::decrypt($validatedData['float_id']))->first();
+
+			$prebidlastdate	=	DB::table('eoi_request')
+								->where('requestid',$floated->requestid)
+								->value('prebidlastdate');
+			
+			if(Carbon::parse($prebidlastdate)->isPast())
+			{
+				return response()->json([
+					'errors' => [
+						'invalid' => ['The deadline for submitting Pre-Bid Queries has passed.']
+					]
+				], 422);
+			}			
+
 			
 			DB::table('eoi_request')->where('requestid',$floated->requestid)->update(['isinprebid'=>1]);
 			

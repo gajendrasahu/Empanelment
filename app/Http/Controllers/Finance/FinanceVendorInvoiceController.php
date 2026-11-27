@@ -688,7 +688,8 @@ public function view($id)
 						->leftJoin('users_tbl as u','u.userid','=','vi.user_id')
 						->leftJoin('users_tbl as su','su.userid','=','vi.finance_verified_by')
 						->leftJoin('users_tbl as req','req.userid','=','e.userid')
-						->select('vi.*','v.companyname','v.gstnumber as vendor_gstin','v.pannumber as vendor_pan','v.officialemail as vendor_email','v.contactperson','v.categoryid','v.tierid','u.name as submitted_by','req.ispm','e.eoinumber','wo.ordernumber','su.name as finance_verified_by_name')
+						->leftJoin('department_tbl as dept','dept.userid','=','e.userid')
+						->select('vi.*','v.companyname','v.gstnumber as vendor_gstin','v.pannumber as vendor_pan','v.officialemail as vendor_email','v.contactperson','v.categoryid','v.tierid','u.name as submitted_by','req.ispm','e.eoinumber','wo.ordernumber','su.name as finance_verified_by_name','dept.departmentname','dept.isprojectmanager','dept.shortname','dept.officialemail')
 						->where('vi.voucher_id',$voucherId)
 						->first();
 

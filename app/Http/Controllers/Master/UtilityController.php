@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use App\Services\PasswordService;
 use Illuminate\Support\Facades\Hash;
 use App\Services\OrderValueService;
+use Illuminate\Support\Facades\Log;
 class UtilityController extends Controller
 {
 	protected $passwordService;
@@ -326,6 +327,40 @@ class UtilityController extends Controller
 						$data 	= 	$this->valueService->calculateOrder($startDate,$projectduration,$resources,$pricing);
 						$html[]	=	view('admin.pricingpages.pricecalculation',['data'=>$data,'tier'=>$tier,'startDate'=>$startDate,'categoryid'=>$categoryid,'pricing'=>$pricing])->render();
 					}
+					return view('admin/pricingpages/pricecomparison',compact('html'));
+				}
+				if($categoryid==3)
+				{
+					$resources	=	DB::table('eoi_request_detail as a')
+									->select('e.remuneration as base_price','a.duration','a.experience','a.experiencelevel','a.role')
+									->leftJoin('remuneration_tbl as e', function($join) {
+										$join->on('e.experiencelevel', '=', 'a.experiencelevel')
+											 ->on('e.category_roleid', '=', 'a.category_roleid')
+											 ->on('e.rateid', '=', 'a.rateid');
+									})
+									->where('a.requestid', $requestid)
+									->where('e.categoryid', $categoryid)
+									->get();
+
+					Log::info("Resource=".$resources->count());
+
+					if(!$eoi->releasedate)
+					{
+						$startDate	=	date('Y\-m\-d',strtotime($eoi->creationdate));
+					}
+					else
+					{
+						$startDate	=	date('Y\-m\-d',strtotime($eoi->releasedate));
+					}
+					$pricing	=	DB::table('pricing_tbl')
+									->whereDate('startDate','<=',$startDate)
+									->whereDate('endDate','>=',$startDate)
+									->where('categoryid',$categoryid)
+									->first();
+
+					$data 	= 	$this->valueService->calculateOrder($startDate,$projectduration,$resources,$pricing);
+					$html[]	=	view('admin.pricingpages.pricecalculation',['data'=>$data,'tier'=>'','startDate'=>$startDate,'categoryid'=>$categoryid,'pricing'=>$pricing])->render();
+
 					return view('admin/pricingpages/pricecomparison',compact('html'));
 				}
 				

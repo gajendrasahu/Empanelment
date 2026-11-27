@@ -101,9 +101,9 @@ Route::middleware(['isLoggedIn','check.method', 'role:VENDOR'])->controller(Vend
    Route::get('/vendor/invoice/detail','getVendorInvoiceData')->name('vendor.invoice.detail');
 });
 
-Route::middleware(['isLoggedIn','check.method', 'role:VENDOR'])->controller(InvoiceController::class)->group(function()
+Route::middleware(['isLoggedIn','check.method','role:VENDOR'])->controller(InvoiceController::class)->group(function()
 {
-   Route::get('/master/submit/invoice','submitInvoice')->name('submit.invoice');
+   Route::get('/master/submit/invoice/{recordid?}','submitInvoice')->name('submit.invoice');
    Route::post('/master/store/invoice','storeInvoice')->name('store.invoice');
    Route::get('/master/invoice/history','invoiceHistory')->name('invoice.history');
    Route::get('/master/invoicehistory/html','getInvoiceData')->name('invoicehistory.html');

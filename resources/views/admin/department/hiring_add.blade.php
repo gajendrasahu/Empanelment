@@ -379,6 +379,7 @@ function editEois(rl,recordid)
 	});
 
 }
+
 function ClsResource()
 {
 	$('#editModal').modal('hide');

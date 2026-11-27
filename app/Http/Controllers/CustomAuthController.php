@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ResetPasswordMail;
 use App\Services\FeatureService;
+
 class CustomAuthController extends Controller
 {
 	protected $featureService;
@@ -39,11 +40,11 @@ class CustomAuthController extends Controller
 		}
 
 		DB::table('users_tbl')
-			->where('email', $request->email)
-			->update([
-				'password'	=> 	Hash::make($request->user_password),
-				'pass_word' =>	$request->user_password,
-			]);
+		->where('email', $request->email)
+		->update([
+			'password'	=> 	Hash::make($request->user_password),
+			'pass_word' =>	NULL,
+		]);
 
 		DB::table('password_resets')->where('email', $request->email)->delete();
 
@@ -54,34 +55,36 @@ class CustomAuthController extends Controller
     {
 		$email = $request->query('email');
 
-		if (!$token || !$email) {
+		if(!$token || !$email)
+		{
 			return redirect()->route('forgotpassword')
 				->with('fail', 'Invalid or expired reset link.');
 		}
 
-		return view('auth.resetform', [
+		return view('auth.resetform',[
 			'token' => $token,
 			'email' => $email,
 		]);
     }
+	
     public function sendPasswordLink(Request $request)
 	{
-
 		$rules = [
 			'email'			=>	'required|email:rfc,dns',
 		];
         $messages = [
-            'email.required'	=> 'The user must enter an email.',
-			'email.email'		=> 'Invalid email provided',
+            'email.required'=>	'The user must enter an email.',
+			'email.email'	=>	'Invalid email provided',
         ];
 
-        $validatedData 	= $request->validate($rules,$messages);
-
-        $user = DB::table('users_tbl')->where('email',$validatedData['email'])->first();
+        $validatedData 	= 	$request->validate($rules,$messages);
+        $user 			= 	DB::table('users_tbl')->where('email',$validatedData['email'])->first();
+		
 		if(!$user)
 		{
 			return back()->with('success','If an account with the email exists, we’ve sent password reset instructions.');
 		}
+		
 		$token = Str::random(64);
 
         DB::table('password_resets')->updateOrInsert(
@@ -98,12 +101,56 @@ class CustomAuthController extends Controller
 			'email' => $request->email,
 		]);		
 		
-		if($this->featureService->isEmailEnabled())
-		{
-			Mail::to($request->email)->send(new ResetPasswordMail($resetLink));
-		}
+		Mail::to($request->email)->send(new ResetPasswordMail($resetLink));
 		
 		return back()->with('success', 'Reset link sent to your email.');
+    }
+    public function sendResetPasswordLink(Request $request)
+	{
+		$rules = [
+			'email'			=>	'required|email:rfc,dns',
+			'record_type'	=>	'required|in:DEPARTMENT,PROJECT MANAGER,VENDOR',
+		];
+        $messages = [
+            'email.required'=>	'The user must enter an email.',
+			'email.email'	=>	'Invalid email provided',
+        ];
+
+        $validatedData 	= 	$request->validate($rules,$messages);
+		if($request->record_type=='DEPARTMENT' || $request->record_type=='PROJECT MANAGER')
+		{
+			$user 			= 	DB::table('department_tbl')
+								->where('officialemail',$validatedData['email'])
+								->first();
+		}
+		
+		if(!$user)
+		{
+			return back()->with('success','If an account with the email exists, we’ve sent password reset instructions.');
+		}
+		
+		$token = Str::random(64);
+
+        DB::table('password_resets')->updateOrInsert(
+            ['email'	=>	$validatedData['email']],
+            [
+                'token' 	=>	$token,
+                'created_at'=> 	now()
+            ]
+        );
+		
+		// Make sure this route points to the reset form, NOT forgotPassword
+		$resetLink = route('userpassword.reset',[
+			'token' => $token,
+			'email' => $request->email,
+		]);		
+		
+		Mail::to($validatedData['email'])->send(new ResetPasswordMail($resetLink));
+		
+		return response()->json([
+			'status'  => 'success',
+			'message' => 'Password reset link sent successfully.',
+		]);
     }
 
     public function forgotPassword()
@@ -112,8 +159,7 @@ class CustomAuthController extends Controller
 			->view('auth.forgot')
 			->header('Cache-Control', 'no-cache, no-store, must-revalidate')
 			->header('Pragma', 'no-cache')
-			->header('Expires', '0');		
-
+			->header('Expires', '0');
     }
 	
     public function login(){

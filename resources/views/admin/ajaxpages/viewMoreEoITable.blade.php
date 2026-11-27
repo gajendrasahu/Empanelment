@@ -445,11 +445,13 @@
 				</div>
 				@endif
 				@if($data->eoistatus>=2)
+				@if($data->eoistatus<3)
 				<div class="eoi-actions">
 					<a href="{{route('prepare.draft', Crypt::encrypt($data->requestid))}}" class="eoi-btn action-a">
 						<i class="fa fa-edit"></i> Edit EoI
 					</a>
 				</div>
+				@endif
 				<div class="eoi-actions">
 					<a href="{{route('update.eoidates', Crypt::encrypt($data->requestid))}}" class="eoi-btn action-a">
 						<i class="fa fa-calendar"></i> Update Date
@@ -976,7 +978,7 @@
 						@endif
 
 
-						@if($data->categoryid==1)
+						@if($data->categoryid==1 || $data->categoryid==3)
 
 						<div class="table-responsive">
 
@@ -1032,6 +1034,7 @@
 						</div>
 
 						@endif
+
 
 					</div>
 

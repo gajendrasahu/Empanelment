@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 use Illuminate\Pagination\LengthAwarePaginator;
 namespace App\Http\Controllers\Master;
@@ -67,7 +68,8 @@ class EoiController extends Controller
 	function formatIndianCurrency($number) 
 	{
 		$decimal = '';
-		if (strpos($number, '.') !== false) {
+		if(strpos($number, '.') !== false)
+		{
 			$parts = explode('.', $number);
 			$number = $parts[0];
 			$decimal = '.' . substr($parts[1], 0, 2); // Keep 2 decimal places
@@ -82,7 +84,8 @@ class EoiController extends Controller
 
 		$rest = preg_replace("/\B(?=(\d{2})+(?!\d))/", ",", $rest);
 		return $rest . $lastThree . $decimal;
-	}	
+	}
+	
     public function eoiRequestList(Request $request,$firm_type=NULL,$record_type=NULL){
 
 		if(Session('userType')!='ADMIN') {
@@ -380,7 +383,7 @@ class EoiController extends Controller
 			$html = [];
 			foreach($tiers as $tier)
 			{
-				$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('tierid',$tier->tierid)->first();
+				$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('tierid',$tier->tierid)->where('isActive',1)->first();
 				$detail		=	$this->priceService->getCsfPrice($requestid,$data->categoryid,$tier->tierid,$rateid);
 				$totalmanmonth		=	0;
 				$adminchargetotal	=	0;
@@ -407,7 +410,7 @@ class EoiController extends Controller
 			$html = [];
 			foreach($tiers as $tier)
 			{
-				$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('tierid',$tier->tierid)->first();
+				$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('tierid',$tier->tierid)->where('isActive',1)->first();
 				$detail		=	$this->priceService->getAwdPrice($requestid,$data->categoryid,$tier->tierid,$rateid);
 
 				$totalmanmonth		=	0;
@@ -435,11 +438,46 @@ class EoiController extends Controller
 			}
 			
 		}
+		if($data->categoryid==3)
+		{
+			$html = [];
+			$pricing	=	DB::table('pricing_tbl')
+							->where('categoryid',$data->categoryid)
+							->where('isActive',1)
+							->first();
+			$detail		=	$this->priceService->getCaPrice($requestid,$data->categoryid,NULL,$rateid,NULL);
+
+			$totalmanmonth		=	0;
+			$adminchargetotal	=	0;
+			$grandtotal			=	0;
+			foreach($detail as $rec)
+			{
+				$rec->baseprice	=	$rec->budget;
+				$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+				$budget			=	$budget+(($budget*$pricing->tax)/100);
+				$rec->budget	=	$budget*$rec->duration;
+
+				$totalmanmonth	=	$totalmanmonth+$rec->budget;
+			}
+
+			$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+			$grandtotal			=	$totalmanmonth+$adminchargetotal;
+			
+			
+			$data->totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+			$data->adminchargetotal		=	$this->formatIndianCurrency($adminchargetotal);
+			$data->grandtotal			=	$this->formatIndianCurrency($grandtotal);
+			
+			$html[] = view('admin.viewpages.ca_tier_html',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
+	
+		}
+
+
 		$old_letter	=	DB::table('eoi_files_update')->where('requestid',$requestid)->get();
 		
 		$attachments=	DB::table('eoi_request_attachment')->where('eoirequestid',$requestid)->get();
 		
-		$committee=	DB::table('eoi_request_committee as a')
+		$committee	=	DB::table('eoi_request_committee as a')
 						->select('b.*')
 						->leftjoin('committee_member as b','b.memberid','=','a.committeeid')
 						->where('a.requestid',$requestid)
@@ -449,9 +487,9 @@ class EoiController extends Controller
 		Session::put('form_token', $token);
 
 		$updates	=	DB::table('log_eoi_updates')
-							->where('requestid',$requestid)
-							->orderby('updatedon','desc')
-							->get();
+						->where('requestid',$requestid)
+						->orderby('updatedon','desc')
+						->get();
 		
 		$whois	=	DB::table('users_tbl')->where('userid',$data->userid)->first();
 		if($whois->isdepartment)
@@ -979,9 +1017,10 @@ class EoiController extends Controller
 			$actions=	explode(",",$action->actions);
 			Session::put('actions', $actions);			
 		}
+
 		
 		$data	=	DB::table('eoi_request as a')
-						->select('a.requestid','a.eoinumber','a.engagementname','a.projecttitle','a.projectduration','a.projectobjective','a.page_indexing','a.chips_objective','a.criticalinformation','a.releasedate','a.prebidlastdate','a.deadlinedate','a.interviewdate','a.interview_place','a.selection_method','a.creationdate','a.termsandcondition','b.departmentname','a.admincharge','a.tax','a.tier_choice','a.categoryid','a.isupdated')
+						->select('a.requestid','a.eoinumber','a.engagementname','a.projecttitle','a.projectduration','a.projectobjective','a.page_indexing','a.chips_objective','a.criticalinformation','a.releasedate','a.prebidlastdate','a.deadlinedate','a.interviewdate','a.interview_place','a.selection_method','a.creationdate','a.termsandcondition','b.departmentname','a.admincharge','a.tax','a.tier_choice','a.categoryid','a.isupdated','a.isSecondCall')
 						->leftjoin('department_tbl as b','b.userid','=','a.userid')
 						->where('a.requestid',Crypt::decrypt($recordid))
 						->where('a.approvalClosed',1)
@@ -998,7 +1037,38 @@ class EoiController extends Controller
 		
 		
 		$tier_choice	=	$data->tier_choice;
-		
+		if($tier_choice==0)
+		{
+			$pricing=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('isActive',1)->first();
+			$detail	=	DB::table('eoi_request_detail as a')
+						->select(
+							'a.recordid','a.qualification','a.duration','e.remuneration as budget','a.admincharge','a.total','a.role','a.experience','a.remark','e.experiencelevel','a.employmenttype'
+						)
+						->leftJoin('remuneration_tbl as e', function ($join) use ($data) {
+							$join->on('e.experiencelevel', '=', 'a.experiencelevel')
+							     ->on('e.experiencelevel', '=', 'a.category_roleid')
+								 ->where('e.categoryid', '=', $data->categoryid);
+						})
+						->where('a.requestid', '=', $data->requestid)
+						->get();
+						
+			$totalmanmonth		=	0;
+			$adminchargetotal	=	0;
+			$grandtotal			=	0;
+			foreach($detail as $rec)
+			{
+				$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+				$rec->budget	=	($budget+(($budget*$pricing->tax)/100))*$rec->duration;
+
+				$totalmanmonth	=	$totalmanmonth+$rec->budget;				
+			}
+
+			$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+			$grandtotal			=	$totalmanmonth+$adminchargetotal;
+			
+
+			$tier	=	[];
+		}
 		if($tier_choice==1)
 		{
 			$tier	=	DB::table('tiermaster_tbl')->where('tierid',1)->orderby('tiername')->get();
@@ -1071,12 +1141,22 @@ class EoiController extends Controller
 	
     public function floatEoi(Request $request)
 	{
-		$request->merge([
-			'releasedate'     => Carbon::parse($request->releasedate)->format('Y-m-d'),
-			'prebidlastdate'  => Carbon::parse($request->prebidlastdate)->format('Y-m-d H:i:s'),
-			'deadlinedate'    => Carbon::parse($request->deadlinedate)->format('Y-m-d H:i:s'),
-		]);
-		
+		$eoi	=	DB::table('eoi_request')->where('requestid',Crypt::decrypt(Session::get('requestid')))->first();
+		if($eoi->isSecondCall==0)
+		{
+			$request->merge([
+				'releasedate'     => Carbon::parse($request->releasedate)->format('Y-m-d'),
+				'prebidlastdate'  => Carbon::parse($request->prebidlastdate)->format('Y-m-d H:i:s'),
+				'deadlinedate'    => Carbon::parse($request->deadlinedate)->format('Y-m-d H:i:s'),
+			]);
+		}
+		else
+		{
+			$request->merge([
+				'releasedate'     => Carbon::parse($request->releasedate)->format('Y-m-d'),
+				'deadlinedate'    => Carbon::parse($request->deadlinedate)->format('Y-m-d H:i:s'),
+			]);			
+		}
 		if($request->interviewdate)
 		{
 			$request->merge([
@@ -1084,22 +1164,41 @@ class EoiController extends Controller
 			]);			
 		}
 
-	
-		$rules = [
-			'releasedate' 		=> 	'required|date|after_or_equal:today',
-			'prebidlastdate'	=> 	'required|date|after_or_equal:today',
-			'deadlinedate' 		=> 	'required|date|after_or_equal:today',
-			'interviewdate' 	=>	'nullable|date|after_or_equal:today',
-			'eoi_file' 			=> 	'required|file|mimetypes:application/pdf|max:5120',
-			'notesheet_file' 	=> 	'nullable|file|mimetypes:application/pdf|max:5120',
-			'interview_place' 	=> 	"nullable|max:100|regex:/^[A-Za-z0-9\s\.\,\(\)\[\]\-'%&@*]+$/",
-			'selection_method' 	=> 	"nullable|max:100|regex:/^[A-Za-z0-9\s\.\,\(\)\[\]\-'%&@*]+$/",
-			'page_indexing' 	=> 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
-			'chips_objective' 	=> 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
-			'termsandcondition' => 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
-			'criticalinformation'=>	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
-		];
-		
+
+		if($eoi->isSecondCall==0)
+		{
+			$rules = [
+				'releasedate' 		=> 	'required|date|after_or_equal:today',
+				'prebidlastdate'	=> 	'required|date|after_or_equal:today',
+				'deadlinedate' 		=> 	'required|date|after_or_equal:today',
+				'interviewdate' 	=>	'nullable|date|after_or_equal:today',
+				'eoi_file' 			=> 	'required|file|mimetypes:application/pdf|max:5120',
+				'notesheet_file' 	=> 	'nullable|file|mimetypes:application/pdf|max:5120',
+				'interview_place' 	=> 	"nullable|max:100|regex:/^[A-Za-z0-9\s\.\,\(\)\[\]\-'%&@*]+$/",
+				'selection_method' 	=> 	"nullable|max:100|regex:/^[A-Za-z0-9\s\.\,\(\)\[\]\-'%&@*]+$/",
+				'page_indexing' 	=> 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+				'chips_objective' 	=> 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+				'termsandcondition' => 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+				'criticalinformation'=>	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+			];
+		}
+		else
+		{
+			$rules = [
+				'releasedate' 		=> 	'required|date|after_or_equal:today',
+				'prebidlastdate'	=> 	'nullable|date|after_or_equal:today',
+				'deadlinedate' 		=> 	'required|date|after_or_equal:today',
+				'interviewdate' 	=>	'nullable|date|after_or_equal:today',
+				'eoi_file' 			=> 	'required|file|mimetypes:application/pdf|max:5120',
+				'notesheet_file' 	=> 	'nullable|file|mimetypes:application/pdf|max:5120',
+				'interview_place' 	=> 	"nullable|max:100|regex:/^[A-Za-z0-9\s\.\,\(\)\[\]\-'%&@*]+$/",
+				'selection_method' 	=> 	"nullable|max:100|regex:/^[A-Za-z0-9\s\.\,\(\)\[\]\-'%&@*]+$/",
+				'page_indexing' 	=> 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+				'chips_objective' 	=> 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+				'termsandcondition' => 	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+				'criticalinformation'=>	"required|not_regex:/<\s*script\b/i|not_regex:/on\w+\s*=/i",
+			];			
+		}
         $messages = [
 			'releasedate.required'			=> 	'Release date is required',
 			'releasedate.date'				=> 	'Invalid release date',
@@ -1144,20 +1243,34 @@ class EoiController extends Controller
         $validatedData 	= $request->validate($rules,$messages);
 
 		$release      = Carbon::parse($validatedData['releasedate']);
+		if($eoi->isSecondCall==0)
+		{
 		$prebid       = Carbon::parse($validatedData['prebidlastdate']);
+		}
 		$deadline     = Carbon::parse($validatedData['deadlinedate']);
 		$interview    = Carbon::parse($validatedData['interviewdate']);
 
 		$errors = [];
-
-		if (!$prebid->gt($release)) {
-			$errors['prebidlastdate'] = 'Pre-bid date must be strictly after the Release date.';
-		}
-
-		if (!$deadline->gt($prebid)) {
-			$errors['deadlinedate'] = 'Submission deadline must be strictly after the Pre-bid date.';
-		}
 		
+		if($eoi->isSecondCall==0)
+		{
+			if(!$prebid->gt($release))
+			{
+				$errors['prebidlastdate'] = 'Pre-bid date must be strictly after the Release date.';
+			}
+			
+			if(!$deadline->gt($prebid))
+			{
+				$errors['deadlinedate'] = 'Submission deadline must be strictly after the Pre-bid date.';
+			}
+		}
+		else
+		{
+			if(!$deadline->gt($release))
+			{
+				$errors['deadlinedate'] = 'Submission deadline must be strictly after the release date.';
+			}
+		}
 		if($request->interviewdate)
 		{
 			if (!$interview->gt($deadline)) {
@@ -1186,7 +1299,7 @@ class EoiController extends Controller
 			}			
 			DB::beginTransaction();
 			
-			$eoi	=	DB::table('eoi_request')->where('requestid',Crypt::decrypt(Session::get('requestid')))->first();
+			
 			
 			if($eoi_file!='' && $eoi_file!=NULL)
 			{
@@ -1262,7 +1375,7 @@ class EoiController extends Controller
 					'eoifloatdate'		=>	now(),
 					'floatdate'			=>	now()->toDateString(),
 					'releasedate'		=>	$validatedData['releasedate'],
-					'prebidlastdate'	=>	$validatedData['prebidlastdate'],
+					'prebidlastdate'	=>	$validatedData['prebidlastdate'] ?? NULL,
 					'deadlinedate'		=>	$validatedData['deadlinedate'],
 					'interviewdate'		=>	$validatedData['interviewdate'],
 					'interview_place'	=>	$validatedData['interview_place'] ?? NULL,
@@ -1301,18 +1414,21 @@ class EoiController extends Controller
 					'marked'			=>	1,
 				]);
 			}
-			if($eoi->prebidlastdate!=$validatedData['prebidlastdate'])
+			if($eoi->isSecondCall==0)
 			{
-				DB::table('log_eoi_request_updated')->insert([
-					'requestid'			=>	Crypt::decrypt(Session::get('requestid')),
-					'field_name'		=>	'prebidlastdate',
-					'old_value'			=>	$eoi->prebidlastdate,
-					'new_value'			=>	$validatedData['prebidlastdate'],
-					'updated_at'		=>	now(),
-					'updated_by_name'	=>	$userName,
-					'updated_by'		=>	Session::get('userId'),
-					'marked'			=>	1,
-				]);
+				if($eoi->prebidlastdate!=$validatedData['prebidlastdate'])
+				{
+					DB::table('log_eoi_request_updated')->insert([
+						'requestid'			=>	Crypt::decrypt(Session::get('requestid')),
+						'field_name'		=>	'prebidlastdate',
+						'old_value'			=>	$eoi->prebidlastdate,
+						'new_value'			=>	$validatedData['prebidlastdate'],
+						'updated_at'		=>	now(),
+						'updated_by_name'	=>	$userName,
+						'updated_by'		=>	Session::get('userId'),
+						'marked'			=>	1,
+					]);
+				}
 			}
 			if($eoi->deadlinedate!=$validatedData['deadlinedate'])
 			{
@@ -1360,24 +1476,34 @@ class EoiController extends Controller
 				if($request->input('emailids')!='')
 				{
 				
-					$recordids	=	explode(",",$request->input('emailids'));
+					$recordids = explode(",", $request->input('emailids'));
 					
-					
+
 					$emails = DB::table('vendors_email')
-							->select('email')->whereIn('recordid', $recordids)
-							->pluck('email')
-							->map(fn($email) => trim($email))
-							->filter(fn($email) => filter_var($email, FILTER_VALIDATE_EMAIL))
-							->toArray();
+						->select('email')
+						->whereIn('recordid', $recordids)
+						->pluck('email')
+						->map(fn($email) => trim($email))
+						->filter(fn($email) => filter_var($email, FILTER_VALIDATE_EMAIL))
+						->unique()
+						->values()
+						->toArray();					
 					
-					if($officialemail=='')
+					$mail = Mail::to($emails);
+
+					if(!empty(trim($officialemail)))
 					{
-						Mail::to($emails)->send(new PublishMail($eoi));
+						$mail->cc($officialemail);
 					}
-					else
-					{
-						Mail::to($emails)->cc($officialemail)->send(new PublishMail($eoi));
-					}
+					
+					$mail->cc('ceo@cgchips.in')
+						->cc('aceo@cgchips.in')
+						->cc('jceop@cgchips.in')
+						->cc('jceo.finance@cgchips.in')
+						->cc('singh.ranjeet@cgchips.in')
+						->cc('divya_tiwari@cgchips.in')
+						->cc('empl.chips@cgchips.in')
+						->send(new PublishMail($eoi));
 					
 				}
 			}
@@ -2532,6 +2658,15 @@ class EoiController extends Controller
 						->select('v.*', 'b.tiername')
 						->get();
 		}
+		if($eoi->categoryid==3)
+		{
+			$data	=	DB::table('vendor_tbl as v')
+						->leftJoin('tiermaster_tbl as b', 'b.tierid', '=', 'v.tierid')
+						->where('v.categoryid',$eoi->categoryid)
+						->whereNull('v.parentVendorId')
+						->select('v.*', 'b.tiername')
+						->get();
+		}
 		
 		$vids	=	"";
 		foreach($data as $vendor)
@@ -3445,6 +3580,18 @@ public function downloadAllFiles(Request $request, $recordid)
 			$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
 
 		}
+		if($data->categoryid==3)
+		{
+		
+			$rateid	=	DB::table('eoi_request_detail')->where('requestid',$requestid)->value('rateid');
+			$html = [];
+			$detail		=	$this->priceService->getCaPrice($requestid,$data->categoryid,NULL,$rateid,NULL);
+
+			$tier_html	= view('admin.viewpages.ca_tier_html_without_price_withindex',['data'=>$data,'detail'=>$detail])->render();			
+			$resource_summary	=	$this->priceService->getAwdResourceSummary($requestid);
+			$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
+
+		}
 		$old_letter		=	DB::table('eoi_files_update')->where('requestid',$requestid)->get();
 		$attachments	=	DB::table('eoi_request_attachment')->where('eoirequestid',$requestid)->get();
 
@@ -3685,6 +3832,15 @@ public function downloadAllFiles(Request $request, $recordid)
 				$resource_summary	=	$this->priceService->getAwdResourceSummary($requestid);
 				$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
 			}
+			if($data->categoryid==3)
+			{
+				$html = [];
+				$detail		=	$this->priceService->getCaPrice($requestid,$data->categoryid,NULL,$rateid,NULL);
+				$tier_html = view('admin.viewpages.ca_tier_html_without_price_withindex',['data'=>$data,'detail'=>$detail])->render();
+
+				$resource_summary	=	$this->priceService->getAwdResourceSummary($requestid);
+				$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
+			}
 			
 			
 			$html = view('admin.ajaxpages.showDraftPreviewContent',[
@@ -3769,7 +3925,7 @@ public function downloadAllFiles(Request $request, $recordid)
 			$data	=	DB::table('eoi_request_floated as a')
 						->select('b.companyname','b.shortname','b.officelocation','a.floateddate','c.tiername')
 						->join('vendor_tbl as b','b.vendorid','=','a.vendorid')
-						->join('tiermaster_tbl as c','c.tierid','=','b.tierid')
+						->leftJoin('tiermaster_tbl as c','c.tierid','=','b.tierid')
 						->where('a.requestid',$requestid)
 						->orderBy('b.tierid')
 						->orderBy('b.companyname')
@@ -5843,25 +5999,45 @@ public function downloadAllFiles(Request $request, $recordid)
 							->leftJoin('jobcategory_tbl as d','d.categoryid','=','a.categoryid')
 							->where('a.requestid',$requestid)
 							->first();
-			
-		$resources	=	DB::table('eoi_request_detail as a')
-						->select('a.*','b.sectorname','c.consultantposition')
-						->leftJoin('sector_tbl as b','b.sectorid','=','a.sectorid')
-						->leftJoin('position_tbl as c','c.positionid','=','a.positionid')
-						->leftJoin('remuneration_tbl as d', function($join) use ($data) {
-							$join->on('d.rateid', '=', 'a.rateid')
-								 ->on('d.sectorid', '=', 'a.sectorid')
-								 ->on('d.positionid', '=', 'a.positionid')
-								 ->on('d.experiencelevel', '=', 'a.experiencelevel')
-								 ->where('d.categoryid', $data->categoryid)
-								 ->where(function($q) {
-									 $q->whereColumn('d.tierid','a.tierid')
-									   ->orWhere('d.tierid',0);
-								 });
-						})
-						->where('a.requestid', $data->requestid)
-						->get();	
-
+		
+		if($data->categoryid!=3)
+		{
+			$resources	=	DB::table('eoi_request_detail as a')
+							->select('a.*','b.sectorname','c.consultantposition')
+							->leftJoin('sector_tbl as b','b.sectorid','=','a.sectorid')
+							->leftJoin('position_tbl as c','c.positionid','=','a.positionid')
+							->leftJoin('remuneration_tbl as d', function($join) use ($data) {
+								$join->on('d.rateid', '=', 'a.rateid')
+									 ->on('d.sectorid', '=', 'a.sectorid')
+									 ->on('d.positionid', '=', 'a.positionid')
+									 ->on('d.experiencelevel', '=', 'a.experiencelevel')
+									 ->where('d.categoryid', $data->categoryid)
+									 ->where(function($q) {
+										 $q->whereColumn('d.tierid','a.tierid')
+										   ->orWhere('d.tierid',0);
+									 });
+							})
+							->where('a.requestid', $data->requestid)
+							->get();	
+		}
+		else
+		{
+			$resources	=	DB::table('eoi_request_detail as a')
+							->select('a.*','b.sectorname','c.consultantposition')
+							->leftJoin('sector_tbl as b','b.sectorid','=','a.sectorid')
+							->leftJoin('position_tbl as c','c.positionid','=','a.positionid')
+							->leftJoin('remuneration_tbl as d', function($join) use ($data) {
+								$join->on('d.rateid', '=', 'a.rateid')
+									 ->on('d.sectorid', '=', 'a.sectorid')
+									 ->on('d.positionid', '=', 'a.positionid')
+									 ->on('d.experiencelevel', '=', 'a.experiencelevel')
+									 ->on('d.category_roleid', '=', 'a.category_roleid')
+									 ->where('d.categoryid', $data->categoryid);
+							})
+							->where('a.requestid',$data->requestid)
+							->get();
+			Log::info("Total Resource=".$resources->count());
+		}
 
 		$old_letter	=	DB::table('eoi_files_update')->where('requestid',$requestid)->get();
 		$attachments=	DB::table('eoi_request_attachment')->where('eoirequestid',$requestid)->get();

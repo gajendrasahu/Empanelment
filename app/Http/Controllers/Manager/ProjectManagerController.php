@@ -202,6 +202,7 @@ class ProjectManagerController extends Controller
 							'experience'        => 	$rec->experience,
 							'employmenttype'    => 	$rec->employmenttype,
 							'role'            	=> 	$rec->role,
+							'category_roleid'	=>	$rec->category_roleid,
 							'qualification'     => 	$rec->qualification,
 							'duration'          => 	$rec->duration,
 							'creationdate'      => 	$rec->creationdate,
@@ -322,7 +323,7 @@ class ProjectManagerController extends Controller
 		}
 
 		// Conditional rules based on categoryid
-		if($categoryId==1)
+		if($categoryId==1 || $categoryId==3)
 		{
 			$rules['role'] 				= 	'required';
 			$rules['experiencelevel'] 	= 	'required|numeric';
@@ -561,6 +562,98 @@ class ProjectManagerController extends Controller
 				DB::commit();
 				return response()->json(['status'=>200,'message'=>'Record saved successfully.','tableData'=>$html]);
 			}
+			if($categoryId==3)
+			{
+				$category_roleid = intval($request->input('role'));
+				
+				$experiences	=	DB::table('category_roles')->where('category_roleid',$category_roleid)->value('experience_ids');
+				
+				$experience_ids	=	explode(",",$experiences);
+
+				$experiencelist =	DB::table('work_experience')
+									->select('experienceid as value','workexperience as label')
+									->whereIn('experienceid',$experience_ids)
+									->orderBy('experienceid')
+									->get();
+				
+			
+				DB::table('eoi_temp_requirement')->where('userid',$userId)->where('categoryid',0)->delete();
+				
+				$experience		=	DB::table('work_experience')
+									->where('experienceid',$request->input('experienceid'))
+									->value('workexperience');
+
+				$validatedData['role']	=	DB::table('category_roles')
+											->where('category_roleid',intval($request->input('role')))
+											->value('role');
+				$i=1;
+				while($i<=intval($validatedData['resource_qty']))
+				{
+					DB::table('eoi_temp_requirement')->insert([
+						'role'				=>	$validatedData['role'] ?? '',
+						'category_roleid'	=>	$category_roleid ?? 0,
+						'experience'		=>	$experience ?? NULL,
+						'experiencelevel'	=>	$validatedData['experiencelevel'],
+						'employmenttype'	=>	$validatedData['employmenttype'] ?? NULL,
+						'qualification'		=>	$validatedData['qualification'] ?? '',
+						'duration'			=>	$validatedData['duration'],
+						'userid'			=>	$userId,
+						'creationdate'		=>	now(),
+						'remark'			=>	$validatedData['remark'] ?? '',
+						'categoryid'		=>	session('categoryid'),
+						'projecttitle'		=>	session('projecttitle'),
+						'projectduration'	=>	session('projectduration'),
+						'projectobjective'	=>	$validatedData['projectobjective'] ?? '',
+						'aboutproject'		=>	$validatedData['aboutproject'] ?? '',
+						'scopeofwork'		=>	$validatedData['scopeofwork'] ?? '',
+						'anyother'			=>	$validatedData['anyother'] ?? '',
+						'rateid'			=>	$rateid
+					]);
+					$i++;
+				}
+
+				$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryId)->where('isActive',1)->first();
+				$data	=	$this->priceService->getCaTempPrice($userId,$categoryId,NULL,$rateid,$category_roleid);
+
+				$totalmanmonth		=	0;
+				$adminchargetotal	=	0;
+				$grandtotal			=	0;
+				foreach($data as $rec)
+				{
+					$rec->baseprice	=	$rec->budget;
+					$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+					$budget			=	$budget+(($budget*$pricing->tax)/100);
+					$rec->budget	=	$budget*$rec->duration;
+
+					$totalmanmonth	=	$totalmanmonth+$rec->budget;
+				}
+
+				$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+				$grandtotal			=	$totalmanmonth+$adminchargetotal;
+				
+				$totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+				$adminchargetotal	=	$this->formatIndianCurrency($adminchargetotal);
+				$grandtotal			=	$this->formatIndianCurrency($grandtotal);
+
+				$html 	= 	[];
+				$html[]	=	view('admin.manager.resourceTierData.caTierData', [
+								'data' 				=> 	$data,
+								'pricing' 			=> 	$pricing,
+								'totalmanmonth' 	=> 	$totalmanmonth,
+								'adminchargetotal' 	=> 	$adminchargetotal,
+								'grandtotal' 		=> 	$grandtotal,
+								'isTemp'			=>	'Yes',
+								'req_id'			=>	0
+							])->render();
+				
+				$html = !empty($html) ? implode('', $html) : '';
+			
+				DB::commit();
+				Log::info("Category Id=".$categoryId);				
+				Log::info("isTemp YES");
+				return response()->json(['status'=>200,'message'=>'Record saved successfully.','tableData'=>$html]);
+			}
+			
 		}
 		catch(QueryException $e)
 		{
@@ -569,6 +662,31 @@ class ProjectManagerController extends Controller
 		}			
 		
 	}
+    public function getCaExperienceList(Request $request)
+	{
+		if(!session('departmentId') || !session('isProjectManager'))
+		{
+			return redirect('dashboard');
+		}
+		
+		$categoryid = intval($request->input('categoryid'));
+		
+		if($categoryid==3)
+		{
+			$category_roleid	=	intval($request->input('category_roleid'));
+			$experiences		=	DB::table('category_roles')->where('category_roleid',$category_roleid)->value('experience_ids');
+			
+			$experience_ids	=	explode(",",$experiences);
+
+			$experiencelist =	DB::table('work_experience')
+								->select('experienceid as value','workexperience as label')
+								->whereIn('experienceid',$experience_ids)
+								->orderBy('experienceid')
+								->get();
+		}
+        return response()->json($experiencelist);
+    }
+	
     public function getPmExperienceList(Request $request)
 	{
 		if(!session('departmentId') || !session('isProjectManager'))
@@ -601,6 +719,19 @@ class ProjectManagerController extends Controller
 								->orderby('b.consultantposition')
 								->get();
 		}
+		if($categoryid==3)
+		{
+			$experienceid	=	intval($request->input('experienceid'));
+			$category_roleid=	intval($request->input('category_roleid'));
+			$experiencelist =	DB::table('remuneration_tbl as a')
+								->leftJoin('work_experience as b','b.experienceid','=','a.experienceid')
+								->select('a.experiencelevel as value',DB::raw("CONCAT('Level ', a.experiencelevel, ' [', a.remuneration, ']') as label"))
+								->where('a.categoryid','=',$categoryid)
+								->where('a.category_roleid','=',$category_roleid)
+								->groupBy('a.experiencelevel')
+								->orderby('a.experiencelevel')
+								->get();        
+		}
         return response()->json($experiencelist);
     }
 	
@@ -618,6 +749,70 @@ class ProjectManagerController extends Controller
 
 		
 		$userId		=	$request->session()->get('userId');
+
+		if($categoryid==3)
+		{
+			$experiencelist		=	DB::table('work_experience')->orderby('experienceid')->get();
+		
+			try
+			{			
+				$pricing=	DB::table('pricing_tbl')
+							->where('categoryid','=',$categoryid)
+							->where('isActive',1)
+							->first();
+							
+				$data	=	$this->priceService->getCaTempPrice($userId,$categoryid,NULL,$rateid,NULL);
+
+				$totalmanmonth		=	0;
+				$adminchargetotal	=	0;
+				$grandtotal			=	0;
+				foreach($data as $rec)
+				{
+					$rec->baseprice	=	$rec->budget;
+					$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+					$budget			=	$budget+(($budget*$pricing->tax)/100);
+					$rec->budget	=	$budget*$rec->duration;
+
+					$totalmanmonth	=	$totalmanmonth+$rec->budget;
+				}
+
+				$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+				$grandtotal			=	$totalmanmonth+$adminchargetotal;
+				$totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+				$adminchargetotal	=	$this->formatIndianCurrency($adminchargetotal);
+				$grandtotal			=	$this->formatIndianCurrency($grandtotal);
+
+				$html[]	=	view('admin.manager.resourceTierData.caTierData', [
+								'data' 				=> 	$data,
+								'pricing' 			=> 	$pricing,
+								'totalmanmonth' 	=> 	$totalmanmonth,
+								'adminchargetotal' 	=> 	$adminchargetotal,
+								'grandtotal' 		=> 	$grandtotal,
+								'isTemp'			=>	'Yes',
+								'req_id'			=>	0
+							])->render();
+				
+				$roles	=	DB::table('category_roles')->orderBy('category_roleid')->get();
+				
+				$modalForm	=	view('admin.manager.resourceTierData.caModalForm', [
+									'categoryid' 		=> 	$categoryid,
+									'roles'				=>	$roles
+								])->render();
+
+				$formhtml	=	view('/admin/manager/ajaxpages/awdformTable', compact('modalForm','html'))->render();
+				return response()->json(['success'=>true,'formhtml'=>$formhtml]);
+			}
+			catch(Exception $e)
+			{
+				Log::error('Error '.$e->getMessage());
+				return response()->json(['status'=>500,'message'=>'Something went wrong. Please try again later.']);
+			}
+			catch(QueryException $e)
+			{
+				Log::error('Error '.$e->getMessage());
+				return response()->json(['status'=>500,'message'=>'Something went wrong. Please try again later.']);
+			}			
+		}
 		
 		if($categoryid==1)
 		{
@@ -633,7 +828,7 @@ class ProjectManagerController extends Controller
 				{
 					$i++;
 					
-					$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryid)->where('tierid','=',$tier->tierid)->first();
+					$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryid)->where('tierid','=',$tier->tierid)->where('isActive',1)->first();
 					$data	=	$this->priceService->getAwdTempPrice($userId,$categoryid,$tier->tierid,$rateid);
 
 					$totalmanmonth		=	0;
@@ -717,7 +912,7 @@ class ProjectManagerController extends Controller
 				{
 					$i++;
 					
-					$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryid)->where('tierid','=',$tier->tierid)->first();
+					$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryid)->where('tierid','=',$tier->tierid)->where('isActive',1)->first();
 					$data	=	$this->priceService->getCsfTempPrice($userId,$categoryid,$tier->tierid,$rateid);
 
 					$totalmanmonth		=	0;
@@ -2219,6 +2414,48 @@ class ProjectManagerController extends Controller
 				return response()->json(['success' => true,'fail'=>'An EoI must contain at least one resource. The last resource detail cannot be deleted.']);
 			}
 		}
+		if($categoryid==3)
+		{
+			$record	=	DB::table('eoi_request_detail as a')
+							->where('recordid',Crypt::decrypt($recordid))
+							->first();
+			
+			
+			$counts	=	DB::table('eoi_request_detail')->where('requestid',$record->requestid)->count();
+			
+			if($counts>1)
+			{
+				$res = DB::delete('delete from eoi_request_detail WHERE recordid=?',[Crypt::decrypt($recordid)]);
+
+				if($res)
+				{
+					$userId	=	$request->session()->get('userId');
+					
+					DB::table('log_eoi_updates')->insert([
+						'requestid'	=>	$record->requestid,
+						'particular'=>	'Resource deleted for the position '.$record->role.' on '.date('d\-m\-Y, h:i A'),
+						'updatedon'	=>	now(),
+						'updatedby'	=>	$userId,
+					]);
+
+					DB::table('eoi_request')
+					->where('requestid',$record->requestid)
+					->update([
+						'isupdated'	=>	1
+					]);
+					
+					return response()->json(['success' => true,'fail'=>'']);
+				}
+				else
+				{
+					return back()->with('fail','Record id does not exists!');
+				}
+			}
+			else
+			{
+				return response()->json(['success' => true,'fail'=>'An EoI must contain at least one resource. The last resource detail cannot be deleted.']);
+			}
+		}
     }
 	
     public function clearPmEois(Request $request)
@@ -2318,7 +2555,7 @@ class ProjectManagerController extends Controller
 		
 		
 		
-		
+		$rateid	=	DB::table('remuneration_rate_list')->where('categoryid',$data->categoryid)->where('isactive',1)->value('rateid');
 
 		$department	=	DB::table('department_tbl')->where('departmentid',$departmentId)->first();
 		$user		=	DB::table('users_tbl')->where('userid',$userId)->first();
@@ -2416,6 +2653,46 @@ class ProjectManagerController extends Controller
 			]);
 			
 		}
+		if($data->categoryid==3)
+		{
+			/* FOR TIER 1 DATA START*/
+			$pricing=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('isActive',1)->first();
+			$detail	=	$this->priceService->getCaPrice($data->requestid,$data->categoryid,NULL,$rateid,NULL);
+						
+			$totalmanmonth		=	0;
+			$adminchargetotal	=	0;
+			$grandtotal			=	0;
+			foreach($detail as $rec)
+			{
+				$rec->baseprice	=	$rec->budget;
+				$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+				$budget			=	$budget+(($budget*$pricing->tax)/100);
+				$rec->budget	=	$budget*$rec->duration;
+
+				$totalmanmonth	=	$totalmanmonth+$rec->budget;
+			}
+
+			$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+			$grandtotal			=	$totalmanmonth+$adminchargetotal;
+			
+			
+			$data->totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+			$data->adminchargetotal		=	$this->formatIndianCurrency($adminchargetotal);
+			$data->grandtotal			=	$this->formatIndianCurrency($grandtotal);
+			
+			//$tier1_html = view('admin.viewpages.awd_tier_html',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
+			$tier1_html = view('admin.viewpages.awd_tier_html_without_price',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
+			
+			/* FOR TIER 2 DATA END*/
+			return view('admin/manager/ajaxpages/eoiPreviewPrintable', [
+				'data'				=>	$data,
+				'department'		=>	$department,
+				'user'				=>	$user,
+				'tier1_html'		=>	$tier1_html,
+			]);
+			
+		}
+		
 	}
 	
 	public function printPreviewPmEOI(Request $request,$recordid)
@@ -2741,8 +3018,13 @@ class ProjectManagerController extends Controller
 			$html = [];
 			foreach($tiers as $tier)
 			{
-				$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('tierid',$tier->tierid)->first();
-				$detail		=	$this->priceService->getCsfPrice($requestid,$data->categoryid,$tier->tierid,$rateid);
+				$pricing	=	DB::table('pricing_tbl')
+								->where('categoryid',$data->categoryid)
+								->where('tierid',$tier->tierid)
+								->where('isActive',1)
+								->first();
+								
+				$detail				=	$this->priceService->getCsfPrice($requestid,$data->categoryid,$tier->tierid,$rateid);
 				$totalmanmonth		=	0;
 				$adminchargetotal	=	0;
 				$grandtotal			=	0;
@@ -2769,7 +3051,11 @@ class ProjectManagerController extends Controller
 			$html = [];
 			foreach($tiers as $tier)
 			{
-				$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('tierid',$tier->tierid)->first();
+				$pricing	=	DB::table('pricing_tbl')
+								->where('categoryid',$data->categoryid)
+								->where('tierid',$tier->tierid)
+								->where('isActive',1)
+								->first();
 				$detail		=	$this->priceService->getAwdPrice($requestid,$data->categoryid,$tier->tierid,$rateid);
 
 				$totalmanmonth		=	0;
@@ -2795,6 +3081,36 @@ class ProjectManagerController extends Controller
 
 				$html[] = view('admin.viewpages.awd_tier_html',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail,'tierid'=>$tier->tierid])->render();
 			}
+		}
+
+		if($data->categoryid==3)
+		{
+			$html 		= 	[];
+			$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('isActive',1)->first();
+			$detail		=	$this->priceService->getCaPrice($requestid,$data->categoryid,NULL,$rateid);
+
+			$totalmanmonth		=	0;
+			$adminchargetotal	=	0;
+			$grandtotal			=	0;
+			foreach($detail as $rec)
+			{
+				$rec->baseprice	=	$rec->budget;
+				$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+				$budget			=	$budget+(($budget*$pricing->tax)/100);
+				$rec->budget	=	$budget*$rec->duration;
+
+				$totalmanmonth	=	$totalmanmonth+$rec->budget;
+			}
+
+			$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+			$grandtotal			=	$totalmanmonth+$adminchargetotal;
+			
+			
+			$data->totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+			$data->adminchargetotal		=	$this->formatIndianCurrency($adminchargetotal);
+			$data->grandtotal			=	$this->formatIndianCurrency($grandtotal);
+
+			$html[] = view('admin.viewpages.ca_tier_html',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
 		}
 		
 		$attachments	=	DB::table('eoi_request_attachment')->where('eoirequestid',$requestid)->get();
@@ -2985,15 +3301,16 @@ class ProjectManagerController extends Controller
 			if($eoi)
 			{
 				$rows	=	DB::table('eoi_request')
-								->where('requestid',Crypt::decrypt($validatedData['reqid']))
-								->where('acceptanceotp',$validatedData['otp'])
-								->where('eoistatus',1)
-								->update([
-									'acceptancedatetime'	=>	now(),
-									'eoistatus'				=>	2,
-									'confirmedby'			=>	session('userId'),
-									'confirmedon'			=>	now(),
-								]);
+							->where('requestid',Crypt::decrypt($validatedData['reqid']))
+							->where('acceptanceotp',$validatedData['otp'])
+							->where('eoistatus',1)
+							->update([
+								'acceptancedatetime'=>	now(),
+								'eoistatus'			=>	2,
+								'confirmedby'		=>	session('userId'),
+								'confirmedon'		=>	now(),
+							]);
+							
 				if($rows>0)
 				{
 					$url = route('pm.eoilist');
@@ -3025,21 +3342,6 @@ class ProjectManagerController extends Controller
 		$eoi		=	DB::table('eoi_request')->where('requestid',$requestid)->first();
 		
 	
-		/* OLD QUERIES
-		$data	=	DB::table('eoi_request_prebid_forwarded')
-						->where('requestid', $requestid)
-						->where(function($q) use ($userId) {
-							$q->where('fromuserid', $userId)
-							  ->orWhere('touserid', $userId);
-						})
-						->orderBy('creationdate')
-						->get();		
-		
-		$exists	=	DB::table('eoi_request_prebid_broadcast')->where('requestid',$requestid)->exists();
-		
-		$formats=	DB::table('prebid_formats')->where('recordid',1)->first();
-		OLD QUERIES CLOSED */
-		
 		$prebid		=	DB::table('eoi_request_prebid')
 						->where('requestid',$eoi->requestid)
 						->where('isprebid',1)
@@ -3053,11 +3355,13 @@ class ProjectManagerController extends Controller
 						->where('a.isprebid',1)
 						->first();
 		
-		$data		=	DB::table('eoi_request_prebid_query')
-							->select('questionid','clause_reference','clause_detail','queries_with_justification','answer')
-							->where('requestid',$requestid)
-							->where('isprebid',1)
-							->orderBy('questionid')
+		$data		=	DB::table('eoi_request_prebid_query as a')
+							->select('a.questionid','a.clause_reference','a.clause_detail','a.queries_with_justification','a.answer','b.companyname','b.shortname')
+							->join('vendor_tbl as b','b.vendorid','=','a.vendorid')
+							->where('a.requestid',$requestid)
+							->where('a.isprebid',1)
+							->orderBy('b.companyname')							
+							->orderBy('a.questionid')
 							->get();
 						
 		$exists		=	DB::table('eoi_request_prebid_broadcast')
@@ -3089,8 +3393,10 @@ class ProjectManagerController extends Controller
 
     }
 
-    public function deptRateList(Request $request){
-		if(!session('departmentId') || !session('isProjectManager')) {
+    public function deptRateList(Request $request)
+	{
+		if(!session('departmentId') || !session('isProjectManager'))
+		{
 			return redirect('dashboard');
 		}
 		
@@ -3539,6 +3845,127 @@ class ProjectManagerController extends Controller
 					->value('rateid');
 
 		$userId	=	$request->session()->get('userId');
+		if($categoryid==3)
+		{
+			$experiencelist		=	DB::table('work_experience')->orderby('experienceid')->get();
+		
+			try
+			{			
+				$pricing=	DB::table('pricing_tbl')
+							->where('categoryid','=',$categoryid)
+							->where('isActive',1)
+							->first();
+							
+				$data	=	$this->priceService->getCaPrice($requestid,$categoryid,NULL,$rateid,NULL);
+
+				$totalmanmonth		=	0;
+				$adminchargetotal	=	0;
+				$grandtotal			=	0;
+				foreach($data as $rec)
+				{
+					$rec->baseprice	=	$rec->budget;
+					$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+					$budget			=	$budget+(($budget*$pricing->tax)/100);
+					$rec->budget	=	$budget*$rec->duration;
+
+					$totalmanmonth	=	$totalmanmonth+$rec->budget;
+				}
+
+				$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+				$grandtotal			=	$totalmanmonth+$adminchargetotal;
+				$totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+				$adminchargetotal	=	$this->formatIndianCurrency($adminchargetotal);
+				$grandtotal			=	$this->formatIndianCurrency($grandtotal);
+
+				$html 	= 	[];
+
+				$html[]	=	view('admin.manager.resourceTierData.caTierData', [
+								'data' 				=> 	$data,
+								'pricing' 			=> 	$pricing,
+								'totalmanmonth' 	=> 	$totalmanmonth,
+								'adminchargetotal' 	=> 	$adminchargetotal,
+								'grandtotal' 		=> 	$grandtotal,
+								'isTemp'			=>	'No',
+								'req_id'			=>	$requestid
+							])->render();
+				
+				$roles	=	DB::table('category_roles')->orderBy('category_roleid')->get();
+				
+				$modalForm	=	view('admin.manager.resourceTierData.caModalForm', [
+									'categoryid' 		=> 	$categoryid,
+									'roles'				=>	$roles
+								])->render();
+
+				$formhtml	=	view('/admin/manager/ajaxpages/updatecaformTable', compact('modalForm','html'))->render();
+				return response()->json(['success'=>true,'formhtml'=>$formhtml]);
+			}
+			catch(Exception $e)
+			{
+				Log::error('Error '.$e->getMessage());
+				return response()->json(['status'=>500,'message'=>'Something went wrong. Please try again later.']);
+			}
+			catch(QueryException $e)
+			{
+				Log::error('Error '.$e->getMessage());
+				return response()->json(['status'=>500,'message'=>'Something went wrong. Please try again later.']);
+			}			
+		}
+		if($categoryid==1)
+		{
+			$experiencelist =	DB::table('work_experience')->orderBy('experienceid')->get();
+
+			$i = 0;
+			$html = [];
+			foreach($tiers as $tier)
+			{
+				$i++;
+				$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryid)->where('tierid','=',$tier->tierid)->first();
+				$data	=	$this->priceService->getAwdPrice($requestid,$categoryid,$tier->tierid,$rateid);
+
+				$totalmanmonth		=	0;
+				$adminchargetotal	=	0;
+				$grandtotal			=	0;
+				foreach($data as $rec)
+				{
+					$rec->baseprice	=	$rec->budget;
+					$rec->budget	=	($rec->budget+(($rec->budget*$pricing->tax)/100))*$rec->duration;
+
+					$totalmanmonth	=	$totalmanmonth+$rec->budget;
+				}
+
+				$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+				$grandtotal			=	$totalmanmonth+$adminchargetotal;
+				
+				$totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+				$adminchargetotal	=	$this->formatIndianCurrency($adminchargetotal);
+				$grandtotal			=	$this->formatIndianCurrency($grandtotal);
+
+				$tier2 = ($i == 1) ? 0 : 1;
+				$tier2	=	1;
+				$html[]	=	view('admin.manager.resourceTierData.awdTierData', [
+								'data' 				=> 	$data,
+								'pricing' 			=> 	$pricing,
+								'totalmanmonth' 	=> 	$totalmanmonth,
+								'adminchargetotal' 	=> 	$adminchargetotal,
+								'grandtotal' 		=> 	$grandtotal,
+								'tiername'			=>	$tier->tiername,
+								'tierid'			=>	$tier->tierid,
+								'tier2' 			=>	$tier2,
+								'selectedTier'		=>	$eoi->tier_choice,
+								'isTemp'			=>	'No',
+								'req_id'			=>	$requestid
+							])->render();
+
+			}
+			$modalForm	=	view('admin.manager.resourceTierData.awdModalForm', [
+								'categoryid' 		=> 	$categoryid,
+								'experiencelist'	=> 	$experiencelist,
+							])->render();
+
+			$formhtml	=	view('/admin/manager/ajaxpages/updateawdformTable', compact('modalForm','html'))->render();
+			return response()->json(['success'=>true,'formhtml'=>$formhtml]);
+		}
+		
 		if($categoryid==2)
 		{
 			$sectorid 		= 	intval($request->input('sectorid'));
@@ -3606,61 +4033,6 @@ class ProjectManagerController extends Controller
 			$formhtml	=	view('/admin/manager/ajaxpages/updateconsultantformTable', compact('modalForm','html'))->render();
 			return response()->json(['success'=>true,'formhtml'=>$formhtml]);
 		}
-		if($categoryid==1)
-		{
-			$experiencelist =	DB::table('work_experience')->orderBy('experienceid')->get();
-
-			$i = 0;
-			$html = [];
-			foreach($tiers as $tier)
-			{
-				$i++;
-				$pricing=	DB::table('pricing_tbl')->where('categoryid','=',$categoryid)->where('tierid','=',$tier->tierid)->first();
-				$data	=	$this->priceService->getAwdPrice($requestid,$categoryid,$tier->tierid,$rateid);
-
-				$totalmanmonth		=	0;
-				$adminchargetotal	=	0;
-				$grandtotal			=	0;
-				foreach($data as $rec)
-				{
-					$rec->baseprice	=	$rec->budget;
-					$rec->budget	=	($rec->budget+(($rec->budget*$pricing->tax)/100))*$rec->duration;
-
-					$totalmanmonth	=	$totalmanmonth+$rec->budget;
-				}
-
-				$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
-				$grandtotal			=	$totalmanmonth+$adminchargetotal;
-				
-				$totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
-				$adminchargetotal	=	$this->formatIndianCurrency($adminchargetotal);
-				$grandtotal			=	$this->formatIndianCurrency($grandtotal);
-
-				$tier2 = ($i == 1) ? 0 : 1;
-				$tier2	=	1;
-				$html[]	=	view('admin.manager.resourceTierData.awdTierData', [
-								'data' 				=> 	$data,
-								'pricing' 			=> 	$pricing,
-								'totalmanmonth' 	=> 	$totalmanmonth,
-								'adminchargetotal' 	=> 	$adminchargetotal,
-								'grandtotal' 		=> 	$grandtotal,
-								'tiername'			=>	$tier->tiername,
-								'tierid'			=>	$tier->tierid,
-								'tier2' 			=>	$tier2,
-								'selectedTier'		=>	$eoi->tier_choice,
-								'isTemp'			=>	'No',
-								'req_id'			=>	$requestid
-							])->render();
-
-			}
-			$modalForm	=	view('admin.manager.resourceTierData.awdModalForm', [
-								'categoryid' 		=> 	$categoryid,
-								'experiencelist'	=> 	$experiencelist,
-							])->render();
-
-			$formhtml	=	view('/admin/manager/ajaxpages/updateawdformTable', compact('modalForm','html'))->render();
-			return response()->json(['success'=>true,'formhtml'=>$formhtml]);
-		}
 	}
 
 	public function updateEoiRecord(Request $request)
@@ -3684,7 +4056,7 @@ class ProjectManagerController extends Controller
 		if($request->categoryid==2)
 		{
 			$rules['sectorid'] 		= 	'required';
-			$rules['experience'] 		= 	'required';
+			$rules['experience'] 	= 	'required';
 			$rules['positionid'] 	=	'required';
 		}
 		if($request->categoryid==1)
@@ -3711,7 +4083,9 @@ class ProjectManagerController extends Controller
 			'resource_qty.required' 	=> 'The number of resources to be added is required.',
 			'resource_qty.numeric' 		=> 'The number of resources must be a valid number',
         ];
+		
 		$validatedData = $request->validate($rules, $messages);
+		
 		DB::beginTransaction();
 		try
 		{
@@ -4513,6 +4887,35 @@ class ProjectManagerController extends Controller
 			}
 			$token	=	rand('100000','999999').''.time();
 			Session::put('form_token', $token);
+			if($eoi->categoryid==3)
+			{
+				$roles			=	DB::table('category_roles')
+									->where('category_roleid',$record->category_roleid)
+									->orderBy('category_roleid')
+									->get();
+									
+				$experience_ids = 	$roles->firstWhere('category_roleid', $record->category_roleid)->experience_ids ?? null;
+				$experience_ids = 	$experience_ids !== '' ? explode(',', $experience_ids) : [];
+				$experience		=	DB::table('work_experience')->whereIn('experienceid',$experience_ids)->orderBy('experienceid')->get();
+				
+				$levels		=	DB::table('remuneration_tbl')
+								->select('experiencelevel')
+								->where('category_roleid',$record->category_roleid)
+								->orderBy('experiencelevel')
+								->distinct()
+								->get();
+				
+				$record->recordid	=	Crypt::encrypt($record->recordid);
+				
+				$html	=	view('admin.manager.ajaxpages.updates.updateresourcecaTable',['roles'=>$roles,'record'=>$record,'experiences'=>$experience,'levels'=>$levels,'token'=>$token,'eoi'=>$eoi])->render();
+				DB::commit();
+				return response()->json([
+					'message' 	=> 	'Editable Form',
+					'status' 	=> 	200,
+					'formhtml'	=>	$html,
+				],200);
+			}
+
 			
 			if($eoi->categoryid==2)
 			{
@@ -4585,7 +4988,7 @@ class ProjectManagerController extends Controller
 			$rules['sector_id']	=	'required|numeric';
 			$rules['position_id']=	'required|numeric';
 		}
-		if($eoi->categoryid==1)
+		if($eoi->categoryid==1 || $eoi->categoryid==3)
 		{
 			$rules['position_role']		=	'required|regex:/^(?!.*<script>).*$/is';
 			$rules['experience_level']	=	'required|numeric';
@@ -4698,12 +5101,24 @@ class ProjectManagerController extends Controller
 				DB::commit();
 				return response()->json(['status'=>200,'message'=>'Resource detail updated successfully.']);
 			}
-			if($eoi->categoryid==1)
+			if($eoi->categoryid==1 || $eoi->categoryid==3)
 			{
 				$particular	=	"";
-				if($record->role!=$validatedData['position_role'])
+				if($eoi->categoryid==1)
 				{
-					$particular	=	"Position changed from ".$record->role." to ".$validatedData['position_role'].".<br>";
+					if($record->role!=c)
+					{
+						$particular	=	"Position changed from ".$record->role." to ".$validatedData['position_role'].".<br>";
+					}
+					$role	=	$validatedData['position_role'];
+				}
+				else
+				{
+					$role	=	DB::table('category_roles')->where('category_roleid',$validatedData['position_role'])->value('role');
+					if($record->role!=$role)
+					{
+						$particular	=	"Position changed from ".$record->role." to ".$role.".<br>";
+					}
 				}
 				if($record->experience!=$validatedData['resource_experience'])
 				{
@@ -4748,7 +5163,7 @@ class ProjectManagerController extends Controller
 				DB::table('eoi_request_detail')
 				->where('recordid',$validatedData['recordid'])
 				->update([
-					'role'				=>	$validatedData['position_role'],
+					'role'				=>	$role,
 					'experience'		=>	$validatedData['resource_experience'],
 					'experiencelevel'	=>	$validatedData['experience_level'],					
 					'employmenttype'	=>	$validatedData['employment_type'],
@@ -4815,13 +5230,38 @@ class ProjectManagerController extends Controller
 			}
 			if($record->categoryid==1)
 			{
-				
 				$experience	=	DB::table('work_experience')->orderBy('experienceid')->get();
 				$levels		=	DB::table('remuneration_tbl')->select('experiencelevel')->orderBy('experiencelevel')->distinct()->get();
 				
 				$record->recordid	=	Crypt::encrypt($record->recordid);
 				
 				$html	=	view('admin.manager.ajaxpages.updates.resourceawdTable',['record'=>$record,'experiences'=>$experience,'levels'=>$levels])->render();
+				DB::commit();
+				return response()->json([
+					'message' 	=> 	'Editable Form',
+					'status' 	=> 	200,
+					'formhtml'	=>	$html,
+				],200);
+				
+			}
+
+			if($record->categoryid==3)
+			{
+				$roles			=	DB::table('category_roles')->where('category_roleid',$record->category_roleid)->orderBy('category_roleid')->get();
+				$experience_ids = 	$roles->firstWhere('category_roleid', $record->category_roleid)->experience_ids ?? null;
+				$experience_ids = 	$experience_ids !== '' ? explode(',', $experience_ids) : [];
+				$experience		=	DB::table('work_experience')->whereIn('experienceid',$experience_ids)->orderBy('experienceid')->get();
+				
+				$levels		=	DB::table('remuneration_tbl')
+								->select('experiencelevel')
+								->where('category_roleid',$record->category_roleid)
+								->orderBy('experiencelevel')
+								->distinct()
+								->get();
+				
+				$record->recordid	=	Crypt::encrypt($record->recordid);
+				
+				$html	=	view('admin.manager.ajaxpages.updates.resourcecaTable',['roles'=>$roles,'record'=>$record,'experiences'=>$experience,'levels'=>$levels])->render();
 				DB::commit();
 				return response()->json([
 					'message' 	=> 	'Editable Form',
@@ -4865,7 +5305,7 @@ class ProjectManagerController extends Controller
 			$rules['sector_id']	=	'required|numeric';
 			$rules['position_id']=	'required|numeric';
 		}
-		if($record->categoryid==1)
+		if($record->categoryid==1 || $record->categoryid==3)
 		{
 			$rules['position_role']		=	'required|regex:/^(?!.*<script>).*$/is';
 			$rules['experience_level']	=	'required|numeric';
@@ -4934,6 +5374,23 @@ class ProjectManagerController extends Controller
 				->where('recordid',$validatedData['recordid'])
 				->update([
 					'role'				=>	$validatedData['position_role'],
+					'experience'		=>	$validatedData['resource_experience'],
+					'experiencelevel'	=>	$validatedData['experience_level'],					
+					'employmenttype'	=>	$validatedData['employment_type'],
+					'duration'			=>	$validatedData['resource_duration'],
+					'qualification'		=>	$validatedData['qualification'],
+					'remark'			=>	$validatedData['remark'],					
+				]);
+				
+				DB::commit();
+				return response()->json(['status'=>200,'message'=>'Resource detail updated successfully.']);
+			}
+
+			if($record->categoryid==3)
+			{		
+				DB::table('eoi_temp_requirement')
+				->where('recordid',$validatedData['recordid'])
+				->update([
 					'experience'		=>	$validatedData['resource_experience'],
 					'experiencelevel'	=>	$validatedData['experience_level'],					
 					'employmenttype'	=>	$validatedData['employment_type'],
@@ -5534,7 +5991,74 @@ class ProjectManagerController extends Controller
 				'message' => 'Something went wrong. Please try again.'
 			], 500);
 		}
-	}	
+	}
+	
+	
+    public function updateEoiDetail(Request $request,$recordid)
+	{	
+		$userId		=	$request->session()->get('userId');
+		
+		$requestid 	=	Crypt::decrypt($recordid);
+		
+        $eoi 		= 	DB::table('eoi_request as a')
+							->select('a.*','b.jobcategory')
+							->leftJoin('jobcategory_tbl as b','b.categoryid','=','a.categoryid')
+							->where('requestid','=',$requestid)
+							->where('userid','=',$userId)
+							->first();
+		if(!$eoi)
+		{
+			return back()->with('fail','This EoI record is not associated with the current user or department.')->withInput();		
+		}
+		
+		$category	=	DB::table('jobcategory_tbl')->orderby('categoryid')->get();
+		
+		$attachments=	DB::table('eoi_request_attachment')->where('eoirequestid',$requestid)->get();
+
+		$token		=	rand('100000','999999').''.time();
+		Session::put('form_token', $token);
+		session::put('categoryid', $eoi->categoryid);
+		session::put('projecttitle', $eoi->projecttitle);
+		session::put('projectduration', $eoi->projectduration);
+		session::put('requestid', $requestid);
+		return view('admin/manager/update_eoidetail',compact('eoi','category','token','attachments'));
+	}
+
+    public function updateEoiConfirmation(Request $request,$recordid)
+	{
+		if(!session('departmentId') || session('isProjectManager')) {
+			return redirect('dashboard');
+		}
+		
+		$userId	=	$request->session()->get('userId');
+		
+		$requestid 	=	Crypt::decrypt($recordid);
+		
+        $eoi 		= 	DB::table('eoi_request as a')
+							->select('a.*','b.jobcategory')
+							->leftJoin('jobcategory_tbl as b','b.categoryid','=','a.categoryid')
+							->where('requestid','=',$requestid)
+							->where('userid','=',$userId)
+							->first();
+		if(!$eoi)
+		{
+			return back()->with('fail','This EoI record is not associated with the current user or department.')->withInput();
+		}
+		
+		DB::table('eoi_request')->where('userid',$userId)->where('requestid','=',$requestid)->update([
+			'isUpdateRequired'	=>	0
+		]);
+		
+		DB::table('eoi_update_confirmation')->insert([
+			'requestid'		=>	$requestid,
+			'respondedby'	=>	$userId,
+			'respondedon'	=>	now()
+		]);
+		
+		return redirect()->route('deptview.draft',['recordid'	=>	Crypt::encrypt($requestid)])
+                     ->with('success','EoI update confirmed successfully.');
+	}
+	
 }
 
 

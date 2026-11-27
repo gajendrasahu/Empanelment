@@ -5,29 +5,32 @@ $i = 1;
     @php
         $invalidDates = ['0000-00-00', '1970-01-01'];
         $timelineSteps = [
-            ['label' => 'Requested on', 'date' => $item->creationdate, 'format' => 'd-m-Y'],
-            ['label' => 'Release Date of EoI by CHiPS', 'date' => $item->releasedate, 'format' => 'd-m-Y'],
-            ['label' => 'Last Date of Pre-bid Query', 'date' => $item->prebidlastdate, 'format' => 'd-m-Y'],
-            ['label' => 'Last Date for Submission of Proposals', 'date' => $item->deadlinedate, 'format' => 'd-m-Y h:i A'],
-            ['label' => 'Tentative Date of Presentation and Interview', 'date' => $item->interviewdate, 'format' => 'd-m-Y'],
+            ['label' => 'Requested on', 'date' => $item->creationdate,'format' => 'd-m-Y'],
+            ['label' => 'Release Date of EoI by CHiPS','date' => $item->releasedate,'format' => 'd-m-Y'],
+            ['label' => 'Last Date of Pre-bid Query','date' => $item->prebidlastdate,'format' => 'd-m-Y'],
+            ['label' => 'Last Date for Submission of Proposals','date' => $item->deadlinedate,'format' => 'd-m-Y h:i A'],
+            ['label' => 'Tentative Date of Presentation and Interview','date' => $item->interviewdate,'format' => 'd-m-Y'],
         ];
         $now = \Carbon\Carbon::now();
         $completedSteps = 0;
         $totalSteps = count($timelineSteps);
-        foreach ($timelineSteps as $idx => $step) {
+        foreach ($timelineSteps as $idx => $step)
+		{
             $raw = $step['date'] ?? null;
             $isValid = !empty($raw) && !in_array($raw, $invalidDates);
             $dateObj = $isValid ? \Carbon\Carbon::parse($raw) : null;
             $timelineSteps[$idx]['display'] = $isValid ? $dateObj->format($step['format']) : 'TBD';
             $timelineSteps[$idx]['isDone'] = $isValid && $dateObj->lte($now);
-            if ($timelineSteps[$idx]['isDone']) {
+            if($timelineSteps[$idx]['isDone'])
+			{
                 $completedSteps++;
             }
         }
         $timelinePercent = $totalSteps ? round(($completedSteps / $totalSteps) * 100) : 0;
 
-        $flags = [];
-        $buttons = [];
+        $flags 	=	[];
+        $buttons= 	[];
+		
 		if($item->iscancelled==0)
 		{
 			$buttons[] = [
@@ -157,17 +160,17 @@ $i = 1;
             ];
             $flags[] = ['label' => 'Work Order Issued', 'icon' => 'fa-check', 'class' => 'eoi-flag--success'];
         }
-		if($item->eoistatus==3 && date('Y\-m\-d',strtotime($item->deadlinedate))<$now && $item->isParticipated==0)
+		if($item->eoistatus==3 && date('Y\-m\-d',strtotime($item->deadlinedate))<$now)
 		{
 			if($item->iscancelled==0)
 			{
-				/*
+				
 				$buttons[] = [
-					'label'	=>	'Re-Call EoI',
+					'label'	=>	'EoI Next Call',
 					'href' 	=> 	route('recall.eoi',Crypt::encrypt($item->requestid)),
 					'icon' 	=>	'fa-hand-o-right',
 				];
-				*/
+				
 			}
 		}
 		if($item->iscancelled==1)

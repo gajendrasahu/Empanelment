@@ -332,6 +332,7 @@ Email: Empl.chips@cgchips.in, ceochips@nic.in
 									</div>
 									<span class="text-danger">@error('releasedate') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }}</i> @enderror</span>
 								</div>
+								@if($data->isSecondCall==0)
 								<div class="ui-item-detail">
 									<label>Last Date of Pre-bid Query <i class="fa fa-info-circle show-updates" data-url="{{ route('get.updates',[Crypt::encrypt('prebidlastdate'),Crypt::encrypt($data->requestid)]) }}"></i></label>
 									<div class="input-group" style="width:100%;">
@@ -341,6 +342,7 @@ Email: Empl.chips@cgchips.in, ceochips@nic.in
 									</div>
 									<span class="text-danger">@error('prebidlastdate') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }}</i> @enderror</span>
 								</div>
+								@endif
 								<div class="ui-item-detail">
 									<label>Last Date for Submission of Proposals <i class="fa fa-info-circle show-updates" data-url="{{ route('get.updates',[Crypt::encrypt('deadlinedate'),Crypt::encrypt($data->requestid)]) }}"></i></label>
 									<div class="input-group" style="width:100%;">
@@ -423,7 +425,7 @@ Email: Empl.chips@cgchips.in, ceochips@nic.in
 								<span class="material-icons">group_add</span> <!-- Hamburger menu icon -->
 								&nbsp;<h2 class="section-title-detail">
 								
-								Team Requirement [Preferred Firm Tier : {{$preferred[$data->tier_choice]}}]</h2>
+								Team Requirement @if($data->tier_choice!=0)[Preferred Firm Tier : {{$preferred[$data->tier_choice]}}]@endif</h2>
 							</div>
 
 							@foreach($html as $row)

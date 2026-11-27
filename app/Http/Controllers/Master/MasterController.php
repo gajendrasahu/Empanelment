@@ -1026,13 +1026,14 @@ class MasterController extends Controller
 		$currentPage = $request->input('page', 1);
 		//$perPage = $request->input('perPage', 10);
         $data = DB::table('remuneration_tbl as a')
-				->select('a.*','b.tiername','c.workexperience','d.jobcategory','e.sectorname','f.consultantposition','g.ratelist_name')
+				->select('a.*','b.tiername','c.workexperience','d.jobcategory','e.sectorname','f.consultantposition','g.ratelist_name','h.role')
 				->leftJoin('tiermaster_tbl as b','b.tierid','=','a.tierid')
 				->leftJoin('work_experience as c','c.experienceid','=','a.experienceid')
 				->leftJoin('jobcategory_tbl as d','d.categoryid','=','a.categoryid')
 				->leftJoin('sector_tbl as e','e.sectorid','=','a.sectorid')
 				->leftJoin('position_tbl as f','f.positionid','=','a.positionid')
 				->leftJoin('remuneration_rate_list as g','g.rateid','=','a.rateid')
+				->leftJoin('category_roles as h','h.category_roleid','=','a.category_roleid')
                 ->when($pagesearch!='',function($query) use ($pagesearch){
                     return $query->where('b.tiername','like','%'.$pagesearch.'%')
 								 ->orwhere('c.workexperience','like','%'.$pagesearch.'%');

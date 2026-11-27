@@ -49,9 +49,9 @@ class AdminPreBidQuery extends Controller
 			
 			$ispassed = 0;
 			$today = Carbon::now();
-			$prebidDate = Carbon::parse($eoi->prebidlastdate)->setTime(17, 30, 0);
+			$prebidDate = Carbon::parse($eoi->prebidlastdate);
 
-			if($prebidDate->lt($today))
+			if($prebidDate->lt(now()))
 			{
 				$ispassed = 1;
 			}
@@ -154,7 +154,6 @@ class AdminPreBidQuery extends Controller
 		DB::beginTransaction();
 		try 
 		{
-
 			$eoi		=	DB::table('eoi_request')->where('requestid',Crypt::decrypt($validatedData['requestid']))->first();
 			if(!$eoi)
 			{

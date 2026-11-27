@@ -881,9 +881,10 @@ public function storeMprAttendance(Request $request)
 		if(!empty($deployment->startDate))
 		{
 			$joiningDate	=	collect([$joiningDate,$deployment->startDate])->min();
-			$joiningDate	=	collect([$joiningDate,$resource->deployed_date])->max();
+			$joiningDate	=	collect([$joiningDate,$deployment->deployed_date])->max();
 		}
 		
+		$joiningDate	=	Carbon::parse($joiningDate)->startOfDay();
         $start 			= 	$monthStart->copy();
 
         if($joiningDate->greaterThan($start))
@@ -924,6 +925,14 @@ public function storeMprAttendance(Request $request)
 			{
                 $end = $workOrderDueDate->copy();
             }
+			if(!empty($deployment->endDate))
+			{
+				$deployment->endDate	=	Carbon::parse($deployment->endDate)->startOfDay();
+				if($deployment->endDate->lessThan($end))
+				{
+					$end = $deployment->endDate->copy();
+				}
+			}
         }
 
         if($start->greaterThan($end))
@@ -1048,9 +1057,7 @@ public function storeMprAttendance(Request $request)
         | Remove Duplicate Holidays
         |--------------------------------------------------------------------------
         */
-        $holidayDates = array_values(
-            array_unique($holidayDates)
-        );
+        $holidayDates = array_values(array_unique($holidayDates));
 
         /*
         |--------------------------------------------------------------------------
@@ -1065,23 +1072,17 @@ public function storeMprAttendance(Request $request)
         | POSTED VALUES
         |--------------------------------------------------------------------------
         */
-        $postedTotalDays =
-            (int) $request->input('total_days');
+        $postedTotalDays = (int) $request->input('total_days');
 
-        $postedCountDays =
-            (int) $request->input('count_days');
+        $postedCountDays = (int) $request->input('count_days');
 
-        $presents =
-            (int) $request->input('presents', 0);
+        $presents = (int) $request->input('presents', 0);
 
-        $absents =
-            (int) $request->input('absents', 0);
+        $absents = (int) $request->input('absents', 0);
 
-        $leaves =
-            (int) $request->input('leaves', 0);
+        $leaves = (int) $request->input('leaves', 0);
 
-        $holidays =
-            (int) $request->input('holidays', 0);
+        $holidays = (int) $request->input('holidays', 0);
 
         /*
         |--------------------------------------------------------------------------
@@ -1713,6 +1714,7 @@ public function storeMprAttendance(Request $request)
 							->where('orderid',$orderid)
 							->where('vendorid',Session('vendorId'))
 							->first();
+							
 		if(!$order)
 		{
 			return response()->json(['status'=>400,'message'=>'Invalid order detail provided. Please check and try again!']);
@@ -1732,7 +1734,7 @@ public function storeMprAttendance(Request $request)
 						->value('rateid');
 						
 		$resource	=	DB::table('eoi_resource_deployment as a')
-						->select('a.deploymentid','a.orderid','a.name','a.mobilenumber','a.email','a.deployment_date','a.deployed_date','a.deployment_status','a.role','a.experience as awdexperience','a.experiencelevel','a.qualification','a.deploymenttype','a.duration','a.operating','a.tax','a.admincharge as admin','a.lastdate','a.engagement_percentage','a.startDate','d.sectorname','e.consultantposition','e.experience','f.remuneration','mas.total_present','mas.total_absent','mas.total_leave','mas.total_holiday','mas.mpr_remark','mas.attendance_file','mas.supporting_file','mas.mpr_file')
+						->select('a.deploymentid','a.orderid','a.name','a.mobilenumber','a.email','a.deployment_date','a.deployed_date','a.deployment_status','a.role','a.experience as awdexperience','a.experiencelevel','a.qualification','a.deploymenttype','a.duration','a.operating','a.tax','a.admincharge as admin','a.lastdate','a.engagement_percentage','a.startDate','a.endDate','d.sectorname','e.consultantposition','e.experience','f.remuneration','mas.total_present','mas.total_absent','mas.total_leave','mas.total_holiday','mas.mpr_remark','mas.attendance_file','mas.supporting_file','mas.mpr_file')
 						->leftJoin('mpr_resource as b', function($join) use ($mprid) {
 							$join->on('b.deployment_id', '=', 'a.deploymentid');
 							if($mprid>0){
@@ -1779,7 +1781,20 @@ public function storeMprAttendance(Request $request)
 			$joining_date	=	collect([$joining_date,$resource->deployed_date])->max();
 		}
 		
-		$last_date    	= 	$resource->lastdate;
+		$last_date	=	$resource->lastdate;
+		if(!empty($resource->lastdate))
+		{
+			$last_date	=	collect([$resource->lastdate,$order->workorderduedate,$resource->endDate])->min();
+			if(!empty($resource->endDate))
+			{
+				$last_date	=	collect([$last_date,$resource->endDate])->min();
+			}
+		}
+		else
+		{
+			$last_date	=	$order->workorderduedate;
+			$last_date	=	collect([$order->workorderduedate,$resource->endDate])->min();
+		}
 
 		$result = DB::select("
 			SELECT 
@@ -2166,8 +2181,6 @@ public function storeMprAttendance(Request $request)
 		}
 	}
 
-
-	
     public function loadMprMonths(Request $request)
 	{
 	
@@ -2925,6 +2938,36 @@ public function storeMprAttendance(Request $request)
 			}
 					
 		}
+
+		if($data->categoryid==3)
+		{
+			$tier_html = "";
+			$pricing	=	DB::table('pricing_tbl')->where('categoryid',$data->categoryid)->where('isActive',1)->first();
+			$detail		=	$this->priceService->getCaPrice($requestid,$data->categoryid,NULL,$rateid,NULL);
+			$totalmanmonth		=	0;
+			$adminchargetotal	=	0;
+			$grandtotal			=	0;
+			foreach($detail as $rec)
+			{
+				$rec->baseprice	=	$rec->budget;
+				$budget			=	$rec->budget+(($rec->budget*$pricing->operatingmargin)/100);
+				$budget			=	$budget+(($budget*$pricing->tax)/100);
+				$rec->budget	=	$budget*$rec->duration;
+
+				$totalmanmonth	=	$totalmanmonth+$rec->budget;
+			}
+
+			$adminchargetotal	=	round(($totalmanmonth*$pricing->admincharge)/100,2);
+			$grandtotal			=	$totalmanmonth+$adminchargetotal;
+			
+			
+			$data->totalmanmonth		=	$this->formatIndianCurrency($totalmanmonth);
+			$data->adminchargetotal		=	$this->formatIndianCurrency($adminchargetotal);
+			$data->grandtotal			=	$this->formatIndianCurrency($grandtotal);
+			
+			$tier_html = view('admin.viewpages.ca_tier_html',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
+		}
+
 		$attachments=	DB::table('eoi_request_attachment')->where('eoirequestid',$requestid)->get();
 		
 		$subusers	=	DB::table('users_tbl')->where('isSubVendor',1)->where('parentVendorId',Session('vendorId'))->orderBy('name')->get();
@@ -3176,6 +3219,29 @@ public function storeMprAttendance(Request $request)
 									->where('a.requestid','=',$participation->requestid)
 									->get();
 		}
+		if($data->categoryid==3)
+		{
+			$eoidata	=	DB::table('eoi_request_detail as a')
+							->select(
+								'a.recordid',
+								'a.requestid',
+								'a.role',
+								'a.experience',
+								'a.qualification',
+								'a.duration',
+								'a.resumes',
+								'a.experiencelevel',
+								'a.remark'
+							)
+							->leftJoin('remuneration_tbl as c', function ($join) use ($data) {
+								$join->on('c.category_roleid', '=', 'a.category_roleid')
+									 ->on('c.experiencelevel', '=', 'a.experiencelevel')
+									 ->where('c.categoryid', '=', $data->categoryid);
+							})
+							->where('a.requestid', '=', $participation->requestid)
+							->get();
+		}
+		
 		foreach($eoidata as $resumes)
 		{
 			$resumes->resumes	=	DB::table('eoi_request_detail_resume')
@@ -3192,7 +3258,8 @@ public function storeMprAttendance(Request $request)
 	{
 		$floatid		=	Crypt::decrypt($request->input('floatid'));
 		$floated		=	DB::table('eoi_request_floated')->where('floatid',$floatid)->first();
-
+		
+		
 		if(!$floated->otp_verified_on)
 		{
 			return back()
@@ -4223,6 +4290,7 @@ public function storeMprAttendance(Request $request)
 
 			foreach($data as $query)
 			{
+				/*
 				$query->queries	=	DB::table('eoi_request_prebid_query')
 									->select('clause_reference','clause_detail','queries_with_justification','answer')
 									->where('requestid',$query->requestid)
@@ -4230,6 +4298,25 @@ public function storeMprAttendance(Request $request)
 									->where('isprebid',1)
 									->orderBy('questionid')
 									->get();
+				*/
+				$query->queries	=	DB::table('eoi_request_prebid_query')
+									->select('clause_reference','clause_detail','queries_with_justification')
+									->selectRaw("
+										CASE
+											WHEN EXISTS (
+												SELECT 1
+												FROM eoi_request_prebid_broadcast AS b
+												WHERE b.requestid = eoi_request_prebid_query.requestid
+											)
+											THEN answer
+											ELSE NULL
+										END AS answer
+									")
+									->where('requestid',$query->requestid)
+									->where('vendorid',$query->vendorid)
+									->where('isprebid',1)
+									->orderBy('questionid')
+									->get();									
 			}
 							
 
@@ -5171,12 +5258,12 @@ public function storeMprAttendance(Request $request)
 			->when($subUserId > 0, function ($query) use ($subUserId) {
 				$query->where('a.subuserid', $subUserId);
 			})
-			->when($pagesearch !== '', function ($query) use ($pagesearch) {
+			->when($pagesearch!=='', function ($query) use ($pagesearch) {
 				$query->where(function ($q) use ($pagesearch) {
-					$q->where('a.ordernumber', 'like', '%' . $pagesearch . '%')
-						->orWhere('a.refrence', 'like', '%' . $pagesearch . '%')
-						->orWhere('a.project_name', 'like', '%' . $pagesearch . '%')
-						->orWhere('c.eoinumber', 'like', '%' . $pagesearch . '%');
+					$q->where('a.ordernumber','like','%'.$pagesearch.'%')
+						->orWhere('a.refrence','like','%'.$pagesearch.'%')
+						->orWhere('a.project_name','like','%'.$pagesearch.'%')
+						->orWhere('c.eoinumber','like','%'.$pagesearch.'%');
 				});
 			})
 			->orderBy('a.orderdate')
@@ -5207,19 +5294,12 @@ public function storeMprAttendance(Request $request)
 			$startDate 		=	Carbon::parse($deployment->deployed_date);
 			$orderStartDate = 	Carbon::parse($order->orderdate);
 
-			$current = collect([
-				$startDate,
-				$orderStartDate,
-				$mprStartDate
-			])->max();
+			$current = collect([$startDate,$orderStartDate,$mprStartDate])->max();
 			
 			if(!empty($deployment->startDate) && empty($order->opening_date))
 			{
 				$deployment->startDate	=	Carbon::parse($deployment->startDate);
-				$current = collect([
-					$current,
-					$deployment->startDate,
-				])->min();				
+				$current = collect([$current,$deployment->startDate])->min();				
 			}
 			$current = $current->copy()->startOfMonth();
 
@@ -5227,9 +5307,8 @@ public function storeMprAttendance(Request $request)
 
 			if($endDate->greaterThan($today))
 			{
-				$endDate = $today->copy();
+				$endDate	=	$today->copy();
 			}
-
 
 			$months = collect();
 
@@ -5243,7 +5322,6 @@ public function storeMprAttendance(Request $request)
 			{
 				if ($current->lessThan($currentMonth))
 				{
-
 					$month	= 	$current->format('m');
 					$year  	= 	$current->format('Y');
 
@@ -5342,7 +5420,7 @@ public function storeMprAttendance(Request $request)
 			]
 		);
 
-		return view('admin/vendors/ajaxpages/pendingMprTable',['data'	=>	$orders]);
+		return view('admin/vendors/ajaxpages/pendingMprTable',['data'=>	$orders]);
 	}
 
 

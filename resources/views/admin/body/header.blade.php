@@ -35,6 +35,7 @@
 	<link rel="stylesheet" href="{{ asset('panel/assets/css/new_dashboard.css') }}" />
 	<link rel="stylesheet" href="{{ asset('panel/assets/css/global.css') }}" />
 	<link rel="stylesheet" href="{{ asset('panel/assets/css/noticeboard.css') }}" />
+	<link rel="stylesheet" href="{{ asset('panel/assets/css/mpr.css') }}" />
 	
 	<script src="{{ asset('panel/assets/js/ace-extra.min.js') }}"></script>
 	<script src="{{ asset('panel/assets/js/forwarder.js') }} "></script>

@@ -3,16 +3,13 @@
 	@php
 		$t = 0;
 	@endphp
-
 	<div class="main-content">
 		<div class="main-content-inner">
 			<div class="page-content">
 				<div class="ace-settings-container" id="ace-settings-container"></div>
 				<div class="row">
 					<div>
-						<form name="frm" id="frm" action="{{ route('store.pmhiring', 0)}}"
-							style="padding-top: 0 !important;" data-url="{{ route('add.pmeoirecord')}}" method="post"
-							enctype="multipart/form-data">
+						<form name="frm" id="frm" action="{{ route('store.pmhiring', 0)}}" style="padding-top: 0 !important;" data-url="{{ route('add.pmeoirecord')}}" method="post" enctype="multipart/form-data">
 							@if(Session::has('success'))
 								<div class="col-sm-12">
 									<br>
@@ -550,7 +547,7 @@ function showPrice(rl)
 
 
 	$(".con").css("display", "none");
-	@if(session('categoryid') == 2 || session('categoryid') == 1)
+	@if(session('categoryid') == 2 || session('categoryid') == 1 || session('categoryid') == 3)
 		setTimeout(function () { GetManagerForm('{{route("load-pm-form")}}'); }, 2000);
 	@endif
 	/*

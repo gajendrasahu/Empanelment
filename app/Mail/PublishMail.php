@@ -20,6 +20,7 @@ class PublishMail extends Mailable
         $this->eoi 		=	$eoi;
     }
 
+
     public function build()
     {
         return $this->subject('EoI - '.$this->eoi->projecttitle)
@@ -27,6 +28,6 @@ class PublishMail extends Mailable
 					->with([
 						'eoi'	=>	$this->eoi,
 					]);
-    }	
+    }
 }
 

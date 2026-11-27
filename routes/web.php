@@ -75,9 +75,11 @@ Route::get('/lang/{locale}', function ($locale) {
     return redirect()->back();
 })->name('lang.change');
 
+
 Route::get('/loginpanel', function () {
     return redirect('loginpanel');
 });
+
 
 Route::get('/', function () {
     return redirect('loginpanel');
@@ -96,6 +98,7 @@ Route::get('/invalid-host', function () {
     return view('errors.invalid-host');
 })->name('invalid-host');
 
+
 Route::get('/invalid-referer', function () {
     return view('errors.invalid-referer');
 })->name('invalid-referer');
@@ -106,20 +109,23 @@ Route::controller(RegistrationController::class)->group( function()
 	Route::get('/registration','userRegistration')->name('registration');
 	Route::post('/generate_otp','generateOtp')->name('generate_otp');
 	Route::post('/verify_department_otp','verifyDepartmentOtp')->name('verify_department_otp');
-		
-	
 });
+
+
 Route::get('/register/department/{token}', function ($token) {
     return view('auth.department_registration', compact('token'));
 })->name('department.registration.view');
+
 
 Route::get('/register/impellent/{token}', function ($token) {
     return view('auth.impellent_registration', compact('token'));
 })->name('impellent.registration.view');
 
+
 Route::get('/register/vendor/{token}', function ($token) {
     return view('auth.vendor_registration', compact('token'));
 })->name('vendor.registration.view');
+
 
 Route::get('/registered/view', function () {
     return view('auth.registered');
@@ -131,6 +137,7 @@ Route::controller(CustomAuthController::class)->group( function()
 {
     Route::get('/loginpanel','login')->middleware('alreadyLoggedIn')->name('loginpanel');
     Route::post('/login-user','loginUser')->middleware('throttle:login_data')->name('login-user');
+
 	//Route::post('/login-user','loginUser')->middleware('throttle:login_data')->name('login-user');
     Route::get('/dashboard','dashboard')->middleware('isLoggedIn');
     Route::get('/dashboard','dashboard')->middleware('isLoggedIn')->name('dashboard');
@@ -139,7 +146,8 @@ Route::controller(CustomAuthController::class)->group( function()
 	
 	Route::get('/forgot','forgotPassword')->name('forgotpassword');
 	Route::post('/forgot-password','sendPasswordLink')->name('forgot-password');
-	Route::get('/password/reset/{token}', 'showResetForm')->name('userpassword.reset');
+	Route::post('/resert/password/link','sendResetPasswordLink')->name('reset.password.link');
+	Route::get('/password/reset/{token}','showResetForm')->name('userpassword.reset');
 	Route::post('/update-password','updatePassword')->name('update-password');
 });
 
@@ -171,7 +179,6 @@ Route::middleware(['isLoggedIn','check.method', 'role:ADMIN,DEPARTMENT,PROJECT M
 	Route::get('/master/communication/html','getCommunicationData')->name('communication.html');
 	Route::post('/master/sendmessage/conversation','sendConversation')->name('sendmessage.conversation');
 	Route::post('/master/close/conversation','closeConversation')->name('close.conversation');
-	
 	Route::post('/master/markas/read','markAsRead')->name('markas.read');
 });
 
@@ -240,6 +247,7 @@ Route::middleware(['isLoggedIn','permission','check.method','role:ADMIN'])->cont
    Route::post('/master/updateremark/eoi','updateRemarkEoi')->name('updateremark.eoi');
    Route::post('/master/update/draft/{recordid}','updateDraft')->name('update.draft');
    Route::get('/master/prepare/float/{recordid}','prepareToFloat')->name('prepare.float');
+
    
    Route::get('/master/floatingvendor/html','getFloatVendorData')->name('floatingvendor.html');   
    Route::post('/master/float/eoi','floatEoi')->name('float.eoi');
@@ -251,6 +259,7 @@ Route::middleware(['isLoggedIn','permission','check.method','role:ADMIN'])->cont
    Route::post('/master/update/interviewlink','updateInterview')->name('update.interviewlink');
    Route::post('/master/update/interviewdate','updateInterviewDate')->name('update.interviewdate');
    Route::post('/master/update/participationremark','updateParticipationRemark')->name('update.participationremark');
+
    
    Route::post('/master/create/workorder','createWorkOrder')->middleware('pdf.security')->name('create.workorder');
    Route::get('/master/showworkorder/{orderid}','showOrder')->name('show.workorder');
@@ -340,6 +349,7 @@ Route::middleware(['isLoggedIn','permission','check.method', 'role:ADMIN'])->con
    Route::get('/master/viewmore/order/{orderid}','viewMoreOrderDetail')->name('viewmore.order');
    Route::get('/master/pay/demandnote/{paymentid}','payDemandNote')->name('pay.demandnote');
    Route::post('/master/receive/demandnotepayment/{paymentid}','receiveDemandNotePayment')->middleware('pdf.security')->name('receive.demandnotepayment');
+   
    
    Route::get('/master/demandnote/paymenthistory','demandNotePaymentHistory')->name('demandnote.paymenthistory');
    Route::get('/master/add/demandnote/{orderid}','addDemandNote')->name('add.demandnote');
@@ -450,11 +460,9 @@ Route::middleware(['isLoggedIn','permission','check.method', 'role:ADMIN'])->con
    Route::get('/master/edit/projectmanager/{recordid}','editProjectManager')->name('edit.projectmanager');
    Route::post('/master/update/projectmanager/{recordid}','storeProjectManager')->name('update.projectmanager');
 
-   
-
+   Route::get('/master/sendcredential/html','getOfficialEmails')->name('sendcredential.html');
+   Route::post('/master/send/credentials','sendCredentials')->name('send.credentials');
 });
-
-
 
 // VENDOR RELATED LINKS
 Route::middleware(['isLoggedIn','permission','check.method', 'role:ADMIN'])->controller(VendorController::class)->group(function()
@@ -979,7 +987,7 @@ Route::middleware(['isLoggedIn','permission','check.method', 'role:ADMIN'])->con
    Route::get('/master/userpermission/html','getUserPermissionData')->middleware('isLoggedIn')->name('userpermission.html');
    Route::post('/master/saveUserPermission','saveUserPermission')->middleware('isLoggedIn');
    Route::post('/master/saveUserRolePermission','saveUserRolePermission')->middleware('isLoggedIn');
-
+   
 });
 
 
@@ -1321,6 +1329,7 @@ Route::middleware(['isLoggedIn','permission','role:ADMIN'])->controller(FinanceV
    Route::post('/finance/vendorinvoice/mpr/verify','verifyMpr')->name('finance.vendorinvoice.mpr.verify');
    Route::post('/finance/vendorinvoice/invoice/verify','verifyVendorInvoice')->name('finance.vendorinvoice.invoice.verify');
 });
+
 
 Route::middleware(['isLoggedIn','permission','role:ADMIN'])->controller(FinanceVendorPaymentController::class)->group(function()
 {

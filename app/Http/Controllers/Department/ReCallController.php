@@ -89,6 +89,15 @@ class ReCallController extends Controller
 	}
 	public function storeReCall(Request $request,$requestid)
 	{
+        $rules = [
+			'project_title' 	=> 	'required',
+        ];
+        $messages = [
+			'project_title.required'	=> 'Project title is required',		
+        ];
+		
+		$validatedData 	= 	$request->validate($rules,$messages);
+		
 		$userId		= $request->session()->get('userId');
 		$issuper	= $request->session()->get('issuper');
 		
@@ -102,8 +111,10 @@ class ReCallController extends Controller
 			
 			$requestId	=	DB::table('eoi_request')->insertGetId([
 								'userid'				=>	$eoi->userid,
+								'eoinumber'				=>	NULL,
 								'eoinumber'				=>	$eoi->eoinumber,
-								'projecttitle'			=>	$eoi->projecttitle,
+								'engagementname'		=>	$eoi->engagementname,
+								'projecttitle'			=>	$validatedData['project_title'],
 								'projectduration'		=>	$eoi->projectduration,
 								'projectobjective'		=>	$eoi->projectobjective,
 								'categoryid'			=>	$eoi->categoryid,
@@ -131,7 +142,9 @@ class ReCallController extends Controller
 								'vendorids'				=>	$eoi->vendorids,
 								'eoi_file'				=>	$eoi->eoi_file,
 								'isSecondCall'			=>	1,
-								'oldRequestId'			=>	$request_id
+								'oldRequestId'			=>	$request_id,
+								'call_number'			=>	$eoi->call_number+1,
+								'approvalClosed'		=>	1
 							]);
 			
 			$records	=	DB::table('eoi_request_detail')->where('requestid',$request_id)->get();
@@ -196,10 +209,20 @@ class ReCallController extends Controller
 			->update([
 				'iscancelled'	=>	1
 			]);
+			
 			DB::commit();
 			
-			return redirect()->route('update.eoidetail', ['recordid' => Crypt::encrypt($requestId)])->with('success', 'Second call submitted successfully. You can now edit the EoI details if any updates are required.');
-			//return back()->with('success','Second call submitted successfully!');
+			if(session('isProjectManager')==1)
+			{
+				return redirect()->route('pm.eoilist')->with('success','Next call submitted successfully!');
+			}
+			else
+			{
+				return redirect()->route('dept.eoilist')->with('success','Next call submitted successfully!');
+			}
+			//return redirect()->route('update.eoidetail', ['recordid' => Crypt::encrypt($requestId)])->with('success', 'Next call submitted successfully. You can now edit the EoI details if any updates are required.');
+
+			//return back()->with('success','Next call submitted successfully!');
 			/*
 			return redirect('master/dept/eoilist')->with([
 				'success'	=>	'EoI floated successfully!'

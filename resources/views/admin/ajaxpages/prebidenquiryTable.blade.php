@@ -37,7 +37,7 @@ use Carbon\Carbon;
 </tr>
 @endforeach
 
-@if(Carbon::parse($eoi->prebidlastdate)->setTime(17, 30, 0)->lt(Carbon::now()))
+@if(Carbon::parse($eoi->prebidlastdate)->isPast())
 <tr>
 	<td colspan="7" class="center">
 		<a class="animated bounceIn" href="{{route('download.queries',Crypt::encrypt($eoi->requestid))}}" style="text-decoration:none; float:left;">

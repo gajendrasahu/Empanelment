@@ -35,15 +35,24 @@ class PasswordController extends Controller
 		try
 		{
 			$userId	=	$request->session()->get('userId');
-			
+			$user	=	DB::table('users_tbl')->select('name')->where('userid',$userId)->first();
 			if(!session('subUserId'))
 			{
 				DB::table('users_tbl')
 				->where('userid',$userId)
 				->update([
 					'password'	=>	Hash::make($validatedData['user_password']),
-					'pass_word'	=>	$validatedData['user_password']
+					'pass_word'	=>	NULL
 				]);
+				
+				
+				DB::table('password_updates')
+				->insert([
+					'user_id'	=>	$userId,
+					'name'		=>	$user->name,
+					'action'	=>	'Password updated on '.date('d\-m\-Y, h:i A')
+				]);
+				
 				return back()->with('success','Password updated successfully.');
 			}
 			else
@@ -52,8 +61,16 @@ class PasswordController extends Controller
 				->where('userid',session('subUserId'))
 				->update([
 					'password'	=>	Hash::make($validatedData['user_password']),
-					'pass_word'	=>	$validatedData['user_password']
+					'pass_word'	=>	NULL
 				]);
+
+				DB::table('password_updates')
+				->insert([
+					'user_id'	=>	$userId,
+					'name'		=>	$user->name,
+					'action'	=>	'Password updated on '.date('d\-m\-Y, h:i A')
+				]);
+
 				return back()->with('success','Password updated successfully.');				
 			}
 		}
@@ -80,11 +97,12 @@ class PasswordController extends Controller
 
         foreach ($users as $user)
 		{
-            $plainPassword = $this->passwordService->generatePassword();
-            $hashedPassword = Hash::make($plainPassword); // Encrypt password
+            $plainPassword	=	$this->passwordService->generatePassword();
+            $hashedPassword	= 	Hash::make($plainPassword); // Encrypt password
             
-			
-			DB::table('users_tbl')->where('userid',$user->userid)->update([
+			DB::table('users_tbl')
+			->where('userid',$user->userid)
+			->update([
 				'pass_word'		=>	$plainPassword,
 				'password'		=>	$hashedPassword
 			]);

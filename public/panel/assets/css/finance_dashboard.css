@@ -1762,3 +1762,389 @@
 
 }
 
+
+
+
+/* ==========================================
+   MPR RELATED CSS
+========================================== */
+
+.mpr-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #fff;
+    border: 1px solid #d5e6e8;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 0;
+}
+
+.mpr-table thead th {
+    padding: 13px 15px;
+    background: #025964;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .35px;
+    border-bottom: 1px solid #147E8B;
+    white-space: nowrap;
+}
+
+.mpr-table tbody .mpr-order-row > td {
+    padding: 17px 15px;
+    border-top: 1px solid #e5eff0;
+    vertical-align: top;
+    background: #fff;
+}
+
+.mpr-table tbody .mpr-order-row:first-child > td {
+    border-top: 0;
+}
+
+.mpr-table tbody .mpr-order-row:hover > td {
+    background: #f4fafa;
+}
+
+/* Serial number */
+
+.mpr-table .mpr-serial {
+    width: 55px;
+    text-align: center;
+}
+
+.mpr-serial-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #E6F3F4;
+    color: #025964;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Work order information */
+
+.mpr-table .mpr-order-details {
+    width: 340px;
+    min-width: 260px;
+    max-width: 380px;
+    white-space: normal;
+}
+
+.mpr-eoi-number {
+    color: #025964;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.mpr-eoi-number i {
+    margin-right: 5px;
+    color: #147E8B;
+}
+
+.mpr-date-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 9px;
+}
+
+.mpr-date-info span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #627a7d;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.mpr-date-info i {
+    color: #147E8B;
+}
+
+.mpr-date-info strong {
+    color: #38585c;
+    font-weight: 600;
+}
+
+.mpr-order-number {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 4px 8px;
+    background: #E6F3F4;
+    color: #025964;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.mpr-vendor-name {
+    margin-top: 10px;
+    color: #304f53;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mpr-vendor-name i {
+    margin-right: 5px;
+    color: #147E8B;
+}
+
+.mpr-project-name {
+    margin-top: 5px;
+    color: #71888b;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   MONTH CARD LAYOUT
+========================================== */
+
+.mpr-table .mpr-months-cell {
+    min-width: 0;
+    white-space: normal;
+}
+
+.mpr-months-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.mpr-month-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 0 0 132px;
+    min-width: 0;
+    min-height: 132px;
+    padding: 12px;
+    text-align: left;
+    font-family: inherit;
+    background: #fff;
+    border: 1px solid #d5e6e8;
+    border-radius: 12px;
+    box-shadow: 0 2px 7px rgba(2, 89, 100, .05);
+    cursor: pointer;
+    transition: border-color .2s ease,
+                background .2s ease,
+                box-shadow .2s ease,
+                transform .2s ease;
+}
+
+.mpr-month-card:hover {
+    background: #f0f9f9;
+    border-color: #147E8B;
+    box-shadow: 0 5px 14px rgba(2, 89, 100, .13);
+    transform: translateY(-2px);
+}
+
+.mpr-month-card:focus-visible {
+    outline: 2px solid #147E8B;
+    outline-offset: 3px;
+}
+
+.mpr-month-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 9px;
+    border-radius: 8px;
+    background: #E6F3F4;
+    color: #147E8B;
+    font-size: 14px;
+}
+
+.mpr-month-name {
+    color: #025964;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.mpr-month-year {
+    margin-top: 2px;
+    color: #71888b;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.mpr-month-status {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 8px;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: #E6F3F4;
+    color: #025964;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.mpr-month-action {
+    position: absolute;
+    top: 14px;
+    right: 12px;
+    color: #82a8ac;
+    font-size: 11px;
+}
+
+.mpr-month-card:hover .mpr-month-action {
+    color: #147E8B;
+}
+
+/* ==========================================
+   EMPTY STATE
+========================================== */
+
+.mpr-table .mpr-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 220px;
+    padding: 30px 15px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.mpr-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #E6F3F4;
+    color: #147E8B;
+    font-size: 21px;
+}
+
+.mpr-empty-title {
+    width: 100%;
+    text-align: center;
+    color: #025964;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.mpr-empty-message {
+    width: 100%;
+    margin-top: 5px;
+    text-align: center;
+    color: #71888b;
+    font-size: 12px;
+}
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.mpr-table .mpr-pagination-row > td {
+    padding: 15px;
+    background: #f5fafa;
+    border-top: 1px solid #e0eded;
+}
+
+.mpr-pagination {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    overflow-x: auto;
+}
+
+.mpr-pagination .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 0;
+}
+
+.mpr-pagination .pagination > li > a,
+.mpr-pagination .pagination > li > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 1px solid #d5e6e8;
+    border-radius: 6px;
+    background: #fff;
+    color: #025964;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.mpr-pagination .pagination > li > a:hover {
+    background: #E6F3F4;
+    border-color: #147E8B;
+    color: #025964;
+}
+
+.mpr-pagination .pagination > .active > span,
+.mpr-pagination .pagination > .active > a {
+    background: #025964;
+    border-color: #025964;
+    color: #fff;
+}
+
+.mpr-pagination .pagination > .disabled > span {
+    color: #9aadaf;
+    background: #f4f8f8;
+}
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+========================================== */
+
+@media (max-width: 767px) {
+    .mpr-table .mpr-order-row > td {
+        padding: 12px 10px;
+    }
+
+    .mpr-table .mpr-order-details {
+        min-width: 220px;
+        width: 260px;
+    }
+
+    .mpr-months-list {
+        gap: 9px;
+    }
+
+    .mpr-month-card {
+        flex-basis: 120px;
+        min-height: 125px;
+        padding: 10px;
+    }
+
+    .mpr-date-info {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .mpr-table .mpr-pagination-row > td {
+        padding: 12px 8px;
+    }
+}

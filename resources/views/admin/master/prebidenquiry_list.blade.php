@@ -140,6 +140,7 @@ function viewAllQuery(requestid)
 		}
 	});
 }
+
 function Cls()
 {
 	$('#queryModal').modal('hide');
