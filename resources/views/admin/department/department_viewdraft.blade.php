@@ -171,7 +171,7 @@ $preferred[3]	=	'Both';
 								<div class="section-block-detail">
 									<div class="section-header-detail">
 										<span class="material-icons">groups</span>
-										<h2 class="section-title-detail">Committee Member</h2>
+										<h2 class="section-title-detail">&nbsp;Committee Member</h2>
 									</div>
 									<div class="grid-layout-detail cols-4" style="padding:0px 0px; gap:0px;">
 										<table style="text-transform:none!important; width:100px; margin-top:5px;">
@@ -226,6 +226,39 @@ $preferred[3]	=	'Both';
 
 								</div>
 
+								<div class="section-block-detail">
+									<div class="section-header-detail">
+										<span class="material-icons">topic</span>
+										<h2 class="section-title-detail">&nbsp;Upload Committee Order Letter</h2>
+									</div>
+									
+										<table style="text-transform:none!important; width:100%!important; margin-top:10px;">
+											<tr>
+												<td style="width:350px!important;">
+												@if($data->committeeOrderFile==0)
+												<input type="file" name="committee_order_letter" id="committee_order_letter" data-width="250">
+												@else
+		<a href="{{route('view.uploadedfile',Crypt::encrypt($data->committee_order_letter))}}" target="_blank">
+			<button type="button" style="text-transform:none!important;" class="btn btn-info" tabindex="{{$t++}}">
+				<i class="fa fa-upload"></i> View Uploaded Committe Order Letter
+			</button>
+		</a>
+												@endif
+												</td>
+												<td>
+									@if($data->committeeOrderFile==0)
+									<button type="button" style="text-transform:none!important; margin-left:20px;" class="btn btn-info" tabindex="{{$t++}}" id="uploadCommitteeLetterBtn">
+										<i class="fa fa-upload"></i> Upload Letter
+									</button>
+									@endif
+												</td>
+											</tr>
+										</table>
+
+									
+
+								</div>
+
 								
 								<div class="section-block-detail">
 									<div class="section-header-detail">
@@ -261,7 +294,7 @@ $preferred[3]	=	'Both';
 									<table class="mytable" border="1" style="text-transform: none!important; margin-top:20px;">
 										<tr style="text-transform: none!important;">
 											<td class="mytd font-14" style="vertical-align:middle!important; padding:15px 10px!important;">
-												Before proceeding with confirmation, a minimum of 3 committee members is required. Please add committee members.
+												Before proceeding with confirmation, a minimum of 3 committee members must be added, and the Committee Order Letter is also mandatory. Please ensure both requirements are fulfilled.
 											</td>
 										</tr>
 									</table>
@@ -348,6 +381,108 @@ $preferred[3]	=	'Both';
 <script src="{{ asset('panel/assets/js/ace.min.js') }}"></script>
 
 <script>
+
+
+$('#uploadCommitteeLetterBtn').on('click', function (e) {
+
+    e.preventDefault();
+
+    var fileInput = $('#committee_order_letter')[0];
+    var file = fileInput.files[0];
+
+    // Validate file selection
+    if (!file) {
+        bootbox.alert('Please select Committee Order Letter.');
+        return false;
+    }
+
+    // Validate PDF extension
+    var extension = file.name.split('.').pop().toLowerCase();
+
+    if (extension !== 'pdf') {
+        bootbox.alert('Only PDF files are allowed.');
+        return false;
+    }
+
+    // Validate file size (5 MB)
+    if (file.size > 5 * 1024 * 1024) {
+        bootbox.alert('Committee Order Letter must not exceed 5 MB.');
+        return false;
+    }
+
+    var formData = new FormData();
+
+    formData.append('committee_order_letter', file);
+    formData.append('requestid', $('#requestid').val());
+    formData.append('_token', '{{ csrf_token() }}');
+
+    var $button = $(this);
+
+    $button.prop('disabled', true)
+           .html('<i class="fa fa-spinner fa-spin"></i> Uploading...');
+
+    $.ajax({
+
+        url: '{{ route("upload.committee.order") }}',
+        type: 'POST',
+        data: formData,
+        contentType: false,
+        processData: false,
+
+        success: function (response) {
+
+            if (response.status == 200) {
+
+                bootbox.alert(response.message, function () {
+
+                    // Reset file input after successful upload
+                    $('#committee_order_letter').ace_file_input('reset_input');
+
+                    // Reload page to reflect uploaded letter status
+                    location.reload();
+                });
+
+            } else {
+
+                bootbox.alert(response.message || 'Unable to upload Committee Order Letter.');
+            }
+        },
+
+        error: function (xhr) {
+
+            var message = 'Something went wrong while uploading Committee Order Letter.';
+
+            if (xhr.status === 422 && xhr.responseJSON.errors) {
+
+                var errors = xhr.responseJSON.errors;
+                var allMessages = '';
+
+                $.each(errors, function (field, messages) {
+                    $.each(messages, function (index, msg) {
+                        allMessages += '<i class="fa fa-hand-o-right"></i> ' + msg + '<br>';
+                    });
+                });
+
+                message = allMessages;
+
+            } else if (xhr.responseJSON && xhr.responseJSON.message) {
+
+                message = xhr.responseJSON.message;
+            }
+
+            bootbox.alert(message);
+        },
+
+        complete: function () {
+
+            $button.prop('disabled', false)
+                   .html('<i class="fa fa-upload"></i> Upload Letter');
+        }
+
+    });
+
+});
+
     tinymce.init({
         selector: '#draftdetail',
         promotion: false,
@@ -573,6 +708,14 @@ jQuery(function($) {
 	$('#authletter').ace_file_input({
 		no_file:'No File ...',
 		btn_choose:'Authorization Letter*',
+		btn_change:'Change',
+		btn_name:'fourthimage',
+		thumbnail:false //| true | large
+	});
+
+	$('#committee_order_letter').ace_file_input({
+		no_file:'No File ...',
+		btn_choose:'Committee Order Letter',
 		btn_change:'Change',
 		btn_name:'fourthimage',
 		thumbnail:false //| true | large

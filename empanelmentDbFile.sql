@@ -1,22 +1,3 @@
-/*
-SQLyog Enterprise - MySQL GUI v6.13
-MySQL - 5.6.12-log : Database - empl
-*********************************************************************
-*/
-
-/*!40101 SET NAMES utf8 */;
-
-/*!40101 SET SQL_MODE=''*/;
-
-create database if not exists `empl`;
-
-USE `empl`;
-
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-
-/*Table structure for table `area_tbl` */
-
 DROP TABLE IF EXISTS `area_tbl`;
 
 CREATE TABLE `area_tbl` (
@@ -18303,77 +18284,75 @@ insert  into `workorder_confirmation`(`recordid`,`requestid`,`particular`,`creat
 /*!50001 DROP TABLE IF EXISTS `deployment_detail` */;
 /*!50001 DROP VIEW IF EXISTS `deployment_detail` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `deployment_detail` AS select `a`.`deploymentid` AS `deploymentid`,`a`.`orderid` AS `orderid`,`a`.`recordid` AS `recordid`,`a`.`name` AS `name`,`a`.`mobilenumber` AS `mobilenumber`,`a`.`email` AS `email`,`a`.`deployment_date` AS `deployment_date`,`a`.`deployed_date` AS `deployed_date`,`a`.`deployment_status` AS `deployment_status`,`a`.`is_verified` AS `is_verified`,`a`.`verified_by` AS `verified_by`,`a`.`verified_on` AS `verified_on`,`b`.`remuneration` AS `remuneration`,`b`.`operating` AS `operating`,`b`.`tax` AS `tax`,`b`.`admin` AS `admin` from (`eoi_resource_deployment` `a` join `eoi_request_detail` `b` on((`b`.`recordid` = `a`.`recordid`))) */;
+/*!50001 CREATE VIEW `deployment_detail` AS select `a`.`deploymentid` AS `deploymentid`,`a`.`orderid` AS `orderid`,`a`.`recordid` AS `recordid`,`a`.`name` AS `name`,`a`.`mobilenumber` AS `mobilenumber`,`a`.`email` AS `email`,`a`.`deployment_date` AS `deployment_date`,`a`.`deployed_date` AS `deployed_date`,`a`.`deployment_status` AS `deployment_status`,`a`.`is_verified` AS `is_verified`,`a`.`verified_by` AS `verified_by`,`a`.`verified_on` AS `verified_on`,`b`.`remuneration` AS `remuneration`,`b`.`operating` AS `operating`,`b`.`tax` AS `tax`,`b`.`admin` AS `admin` from (`eoi_resource_deployment` `a` join `eoi_request_detail` `b` on((`b`.`recordid` = `a`.`recordid`))) */;
 
 /*View structure for view mpr_status */
 
 /*!50001 DROP TABLE IF EXISTS `mpr_status` */;
 /*!50001 DROP VIEW IF EXISTS `mpr_status` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `mpr_status` AS select `f`.`userid` AS `userid`,`m`.`request_id` AS `request_id`,`m`.`order_id` AS `order_id`,`m`.`vendor_id` AS `vendor_id`,`m`.`mpr_id` AS `mpr_id`,`m`.`is_watched` AS `is_watched`,`m`.`mpr_number` AS `mpr_number` from ((`mpr_tbl` `m` join `eoi_request` `e` on((`m`.`request_id` = `e`.`requestid`))) join `department_tbl` `f` on((`f`.`userid` = `e`.`userid`))) where (((`m`.`is_watched` = 0) or (`m`.`mpr_status` <> 'Verified')) and (`m`.`submission_date` is not null)) */;
+/*!50001 CREATE VIEW `mpr_status` AS select `f`.`userid` AS `userid`,`m`.`request_id` AS `request_id`,`m`.`order_id` AS `order_id`,`m`.`vendor_id` AS `vendor_id`,`m`.`mpr_id` AS `mpr_id`,`m`.`is_watched` AS `is_watched`,`m`.`mpr_number` AS `mpr_number` from ((`mpr_tbl` `m` join `eoi_request` `e` on((`m`.`request_id` = `e`.`requestid`))) join `department_tbl` `f` on((`f`.`userid` = `e`.`userid`))) where (((`m`.`is_watched` = 0) or (`m`.`mpr_status` <> 'Verified')) and (`m`.`submission_date` is not null)) */;
 
 /*View structure for view order_eoi */
 
 /*!50001 DROP TABLE IF EXISTS `order_eoi` */;
 /*!50001 DROP VIEW IF EXISTS `order_eoi` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `order_eoi` AS select `a`.`orderid` AS `orderid`,`a`.`requestid` AS `requestid`,`a`.`orderno` AS `orderno`,`a`.`ordernumber` AS `ordernumber`,`a`.`orderdate` AS `orderdate`,`a`.`vendorid` AS `vendorid`,`a`.`totalremuneration` AS `totalremuneration`,`a`.`totalbudget` AS `totalbudget`,`a`.`totaladmincharge` AS `totaladmincharge`,`a`.`totaloperatingcost` AS `totaloperatingcost`,`a`.`workorderamount` AS `workorderamount`,`a`.`operatingmargin` AS `operatingmargin`,`a`.`tax` AS `tax`,`a`.`admincharge` AS `admincharge`,`a`.`workorderduedate` AS `workorderduedate`,`a`.`nextreminderdate` AS `nextreminderdate`,`b`.`userid` AS `userid`,`b`.`eoinumber` AS `eoinumber`,`b`.`projecttitle` AS `projecttitle`,`b`.`projectduration` AS `projectduration`,`b`.`eoistatus` AS `eoistatus` from (`eoi_work_order` `a` join `eoi_request` `b` on((`b`.`requestid` = `a`.`requestid`))) where (`a`.`orderno` <> '') */;
+/*!50001 CREATE VIEW `order_eoi` AS select `a`.`orderid` AS `orderid`,`a`.`requestid` AS `requestid`,`a`.`orderno` AS `orderno`,`a`.`ordernumber` AS `ordernumber`,`a`.`orderdate` AS `orderdate`,`a`.`vendorid` AS `vendorid`,`a`.`totalremuneration` AS `totalremuneration`,`a`.`totalbudget` AS `totalbudget`,`a`.`totaladmincharge` AS `totaladmincharge`,`a`.`totaloperatingcost` AS `totaloperatingcost`,`a`.`workorderamount` AS `workorderamount`,`a`.`operatingmargin` AS `operatingmargin`,`a`.`tax` AS `tax`,`a`.`admincharge` AS `admincharge`,`a`.`workorderduedate` AS `workorderduedate`,`a`.`nextreminderdate` AS `nextreminderdate`,`b`.`userid` AS `userid`,`b`.`eoinumber` AS `eoinumber`,`b`.`projecttitle` AS `projecttitle`,`b`.`projectduration` AS `projectduration`,`b`.`eoistatus` AS `eoistatus` from (`eoi_work_order` `a` join `eoi_request` `b` on((`b`.`requestid` = `a`.`requestid`))) where (`a`.`orderno` <> '') */;
 
 /*View structure for view order_eoi_department_vendor */
 
 /*!50001 DROP TABLE IF EXISTS `order_eoi_department_vendor` */;
 /*!50001 DROP VIEW IF EXISTS `order_eoi_department_vendor` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `order_eoi_department_vendor` AS select `a`.`orderid` AS `orderid`,`a`.`requestid` AS `requestid`,`a`.`orderno` AS `orderno`,`a`.`ordernumber` AS `ordernumber`,`a`.`orderdate` AS `orderdate`,`a`.`vendorid` AS `vendorid`,`a`.`totalremuneration` AS `totalremuneration`,`a`.`totalbudget` AS `totalbudget`,`a`.`totaladmincharge` AS `totaladmincharge`,`a`.`totaloperatingcost` AS `totaloperatingcost`,`a`.`workorderamount` AS `workorderamount`,`a`.`operatingmargin` AS `operatingmargin`,`a`.`tax` AS `tax`,`a`.`admincharge` AS `admincharge`,`a`.`workorderduedate` AS `workorderduedate`,`a`.`nextreminderdate` AS `nextreminderdate`,`b`.`userid` AS `userid`,`b`.`eoinumber` AS `eoinumber`,`b`.`projecttitle` AS `projecttitle`,`b`.`projectduration` AS `projectduration`,`b`.`eoistatus` AS `eoistatus`,`c`.`companyname` AS `companyname`,`c`.`officelocation` AS `officelocation`,`d`.`departmentname` AS `departmentname`,`d`.`address` AS `address` from (((`eoi_work_order` `a` join `eoi_request` `b` on((`b`.`requestid` = `a`.`requestid`))) join `vendor_tbl` `c` on((`c`.`vendorid` = `a`.`vendorid`))) join `department_tbl` `d` on((`d`.`userid` = `b`.`userid`))) */;
+/*!50001 CREATE VIEW `order_eoi_department_vendor` AS select `a`.`orderid` AS `orderid`,`a`.`requestid` AS `requestid`,`a`.`orderno` AS `orderno`,`a`.`ordernumber` AS `ordernumber`,`a`.`orderdate` AS `orderdate`,`a`.`vendorid` AS `vendorid`,`a`.`totalremuneration` AS `totalremuneration`,`a`.`totalbudget` AS `totalbudget`,`a`.`totaladmincharge` AS `totaladmincharge`,`a`.`totaloperatingcost` AS `totaloperatingcost`,`a`.`workorderamount` AS `workorderamount`,`a`.`operatingmargin` AS `operatingmargin`,`a`.`tax` AS `tax`,`a`.`admincharge` AS `admincharge`,`a`.`workorderduedate` AS `workorderduedate`,`a`.`nextreminderdate` AS `nextreminderdate`,`b`.`userid` AS `userid`,`b`.`eoinumber` AS `eoinumber`,`b`.`projecttitle` AS `projecttitle`,`b`.`projectduration` AS `projectduration`,`b`.`eoistatus` AS `eoistatus`,`c`.`companyname` AS `companyname`,`c`.`officelocation` AS `officelocation`,`d`.`departmentname` AS `departmentname`,`d`.`address` AS `address` from (((`eoi_work_order` `a` join `eoi_request` `b` on((`b`.`requestid` = `a`.`requestid`))) join `vendor_tbl` `c` on((`c`.`vendorid` = `a`.`vendorid`))) join `department_tbl` `d` on((`d`.`userid` = `b`.`userid`))) */;
 
 /*View structure for view pending_deployment */
 
 /*!50001 DROP TABLE IF EXISTS `pending_deployment` */;
 /*!50001 DROP VIEW IF EXISTS `pending_deployment` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `pending_deployment` AS select distinct `w`.`orderid` AS `orderid`,`w`.`ordernumber` AS `ordernumber`,`w`.`vendorid` AS `vendorid` from (`eoi_work_order` `w` join `eoi_resource_deployment` `d` on((`d`.`orderid` = `w`.`orderid`))) where ((`w`.`isActiveOrder` = 1) and (`w`.`isExtended` = 0) and (`d`.`deployment_status` = 'Pending') and (`d`.`isExtended` = 0) and (`d`.`is_verified` = 0) and (`w`.`workorderduedate` > curdate())) */;
+/*!50001 CREATE VIEW `pending_deployment` AS select distinct `w`.`orderid` AS `orderid`,`w`.`ordernumber` AS `ordernumber`,`w`.`vendorid` AS `vendorid` from (`eoi_work_order` `w` join `eoi_resource_deployment` `d` on((`d`.`orderid` = `w`.`orderid`))) where ((`w`.`isActiveOrder` = 1) and (`w`.`isExtended` = 0) and (`d`.`deployment_status` = 'Pending') and (`d`.`isExtended` = 0) and (`d`.`is_verified` = 0) and (`w`.`workorderduedate` > curdate())) */;
 
 /*View structure for view pending_deployment_verification */
 
 /*!50001 DROP TABLE IF EXISTS `pending_deployment_verification` */;
 /*!50001 DROP VIEW IF EXISTS `pending_deployment_verification` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `pending_deployment_verification` AS select distinct `b`.`orderid` AS `orderid`,`b`.`ordernumber` AS `ordernumber`,`c`.`userid` AS `userid`,`a`.`deployed_date` AS `deployed_date`,`a`.`deployment_status` AS `deployment_status` from ((`eoi_resource_deployment` `a` join `eoi_work_order` `b` on((`b`.`orderid` = `a`.`orderid`))) join `eoi_request` `c` on((`c`.`requestid` = `b`.`requestid`))) where ((`a`.`deployment_status` = 'Pending') and (`a`.`deployed_date` is not null)) */;
+/*!50001 CREATE VIEW `pending_deployment_verification` AS select distinct `b`.`orderid` AS `orderid`,`b`.`ordernumber` AS `ordernumber`,`c`.`userid` AS `userid`,`a`.`deployed_date` AS `deployed_date`,`a`.`deployment_status` AS `deployment_status` from ((`eoi_resource_deployment` `a` join `eoi_work_order` `b` on((`b`.`orderid` = `a`.`orderid`))) join `eoi_request` `c` on((`c`.`requestid` = `b`.`requestid`))) where ((`a`.`deployment_status` = 'Pending') and (`a`.`deployed_date` is not null)) */;
 
 /*View structure for view pending_resumes */
 
 /*!50001 DROP TABLE IF EXISTS `pending_resumes` */;
 /*!50001 DROP VIEW IF EXISTS `pending_resumes` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `pending_resumes` AS select `a`.`floatid` AS `floatid`,`a`.`requestid` AS `requestid`,`c`.`eoinumber` AS `eoinumber`,`b`.`participationid` AS `participationid`,`b`.`vendorid` AS `vendorid`,`a`.`signedcopyofeoi` AS `signedcopyofeoi`,`a`.`subuserid` AS `subuserid` from ((`eoi_request_floated` `a` join `eoi_request_participation` `b` on((`a`.`floatid` = `b`.`floatid`))) join `eoi_request` `c` on((`a`.`requestid` = `c`.`requestid`))) where (isnull(`a`.`signedcopyofeoi`) and (`c`.`deadlinedate` > now())) */;
+/*!50001 CREATE VIEW `pending_resumes` AS select `a`.`floatid` AS `floatid`,`a`.`requestid` AS `requestid`,`c`.`eoinumber` AS `eoinumber`,`b`.`participationid` AS `participationid`,`b`.`vendorid` AS `vendorid`,`a`.`signedcopyofeoi` AS `signedcopyofeoi`,`a`.`subuserid` AS `subuserid` from ((`eoi_request_floated` `a` join `eoi_request_participation` `b` on((`a`.`floatid` = `b`.`floatid`))) join `eoi_request` `c` on((`a`.`requestid` = `c`.`requestid`))) where (isnull(`a`.`signedcopyofeoi`) and (`c`.`deadlinedate` > now())) */;
 
 /*View structure for view regularisation */
 
 /*!50001 DROP TABLE IF EXISTS `regularisation` */;
 /*!50001 DROP VIEW IF EXISTS `regularisation` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `regularisation` AS select `a`.`mpr_id` AS `mpr_id`,`a`.`order_id` AS `order_id`,`a`.`vendor_id` AS `vendor_id`,`a`.`mpr_number` AS `mpr_number`,`a`.`report_month` AS `report_month`,`a`.`mpr_month` AS `mpr_month`,`a`.`mpr_year` AS `mpr_year`,`a`.`submission_date` AS `submission_date`,`b`.`summary_id` AS `summary_id`,`b`.`deployment_id` AS `deployment_id`,`b`.`net_salary` AS `net_salary`,`b`.`deduction` AS `deduction`,`b`.`approved_salary` AS `approved_salary`,`b`.`remarks` AS `remarks`,`b`.`deduction_file` AS `deduction_file`,`b`.`mpr_file` AS `mpr_file`,`b`.`attendance_file` AS `attendance_file`,`b`.`supporting_file` AS `supporting_file`,`b`.`mpr_remark` AS `mpr_remark` from (`mpr_tbl` `a` join `mpr_attendance_summary` `b` on((`b`.`mpr_id` = `a`.`mpr_id`))) where (`b`.`isFlaged` = 1) */;
+/*!50001 CREATE VIEW `regularisation` AS select `a`.`mpr_id` AS `mpr_id`,`a`.`order_id` AS `order_id`,`a`.`vendor_id` AS `vendor_id`,`a`.`mpr_number` AS `mpr_number`,`a`.`report_month` AS `report_month`,`a`.`mpr_month` AS `mpr_month`,`a`.`mpr_year` AS `mpr_year`,`a`.`submission_date` AS `submission_date`,`b`.`summary_id` AS `summary_id`,`b`.`deployment_id` AS `deployment_id`,`b`.`net_salary` AS `net_salary`,`b`.`deduction` AS `deduction`,`b`.`approved_salary` AS `approved_salary`,`b`.`remarks` AS `remarks`,`b`.`deduction_file` AS `deduction_file`,`b`.`mpr_file` AS `mpr_file`,`b`.`attendance_file` AS `attendance_file`,`b`.`supporting_file` AS `supporting_file`,`b`.`mpr_remark` AS `mpr_remark` from (`mpr_tbl` `a` join `mpr_attendance_summary` `b` on((`b`.`mpr_id` = `a`.`mpr_id`))) where (`b`.`isFlaged` = 1) */;
 
 /*View structure for view resource_counting */
 
 /*!50001 DROP TABLE IF EXISTS `resource_counting` */;
 /*!50001 DROP VIEW IF EXISTS `resource_counting` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `resource_counting` AS select `a`.`categoryid` AS `categoryid`,count(0) AS `total_count` from (`eoi_work_order` `a` left join `eoi_resource_deployment` `b` on((`b`.`orderid` = `a`.`orderid`))) where ((`a`.`isCancelled` = 0) and (`a`.`isActiveOrder` = 1) and (`b`.`deployment_status` = 'Active') and (cast(`a`.`workorderduedate` as date) >= curdate())) group by `a`.`categoryid` */;
+/*!50001 CREATE VIEW `resource_counting` AS select `a`.`categoryid` AS `categoryid`,count(0) AS `total_count` from (`eoi_work_order` `a` left join `eoi_resource_deployment` `b` on((`b`.`orderid` = `a`.`orderid`))) where ((`a`.`isCancelled` = 0) and (`a`.`isActiveOrder` = 1) and (`b`.`deployment_status` = 'Active') and (cast(`a`.`workorderduedate` as date) >= curdate())) group by `a`.`categoryid` */;
 
 /*View structure for view user_menu_permission */
 
 /*!50001 DROP TABLE IF EXISTS `user_menu_permission` */;
 /*!50001 DROP VIEW IF EXISTS `user_menu_permission` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `user_menu_permission` AS select `a`.`menuid` AS `menuid`,`a`.`mastermenu` AS `mastermenu`,`c`.`actionid` AS `actionid`,`c`.`actionname` AS `actionname` from ((`mainmenu_tbl` `a` left join `menu_mapping` `b` on((`b`.`menuid` = `a`.`menuid`))) left join `menu_action` `c` on((`c`.`actionid` = `b`.`actionid`))) where ((`a`.`parentid` <> 0) or (`a`.`menuurl` <> '')) order by `a`.`menuid`,`c`.`displayorder` */;
+/*!50001 CREATE VIEW `user_menu_permission` AS select `a`.`menuid` AS `menuid`,`a`.`mastermenu` AS `mastermenu`,`c`.`actionid` AS `actionid`,`c`.`actionname` AS `actionname` from ((`mainmenu_tbl` `a` left join `menu_mapping` `b` on((`b`.`menuid` = `a`.`menuid`))) left join `menu_action` `c` on((`c`.`actionid` = `b`.`actionid`))) where ((`a`.`parentid` <> 0) or (`a`.`menuurl` <> '')) order by `a`.`menuid`,`c`.`displayorder` */;
 
 /*View structure for view vendor_resource_counting */
 
 /*!50001 DROP TABLE IF EXISTS `vendor_resource_counting` */;
 /*!50001 DROP VIEW IF EXISTS `vendor_resource_counting` */;
 
-/*!50001 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vendor_resource_counting` AS select `a`.`vendorid` AS `vendorid`,count(0) AS `total_count` from (`eoi_work_order` `a` left join `eoi_resource_deployment` `b` on((`b`.`orderid` = `a`.`orderid`))) where ((`a`.`isActiveOrder` = 1) and (`b`.`isExtended` = 0) and (`a`.`isCancelled` = 0) and (`b`.`deployment_status` = 'Active') and (cast(`a`.`workorderduedate` as date) >= curdate())) group by `a`.`vendorid` */;
+/*!50001 CREATE VIEW `vendor_resource_counting` AS select `a`.`vendorid` AS `vendorid`,count(0) AS `total_count` from (`eoi_work_order` `a` left join `eoi_resource_deployment` `b` on((`b`.`orderid` = `a`.`orderid`))) where ((`a`.`isActiveOrder` = 1) and (`b`.`isExtended` = 0) and (`a`.`isCancelled` = 0) and (`b`.`deployment_status` = 'Active') and (cast(`a`.`workorderduedate` as date) >= curdate())) group by `a`.`vendorid` */;
 
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

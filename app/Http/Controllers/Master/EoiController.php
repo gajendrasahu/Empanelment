@@ -697,7 +697,6 @@ class EoiController extends Controller
 		}
     }
 
-	
     public function updateDraft(Request $request,$recordid)
 	{
 

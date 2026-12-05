@@ -103,17 +103,42 @@ $t=0;
 									@php $isupdated=$interview->isUpdated; @endphp
 									@endforeach
 									@if($isupdated==0)
-									<tr class="myheadbg">
-										<td colspan="6" class="form-label">
-											<div style="display:flex; gap:10px; align-items:center;">
-											<span><b>Upate Interview Date & Time</b></span>
+									<tr>
+										<td colspan="2" class="form-label">
+											Upate Interview Date & Time
+										</td>
+										<td colspan="4">
 											<input type="text" class="form-control interview_date" placeholder="dd-mm-YYYY" name="interview_date" id="interview_date" style="width:150px;">	
-
-											<button type="button" class="btn btn-info gridbtn" style="width:220px;" onclick="updateInterviewDate('{{Crypt::encrypt($data->requestid)}}')">
-												<i class="fa fa-calendar"></i> Update Interview Date & Time
-											</button>
-											</div>
-											
+										</td>
+									</tr>
+									@if($data->committeeOrderFile==0)
+									<tr>
+										<td colspan="2" class="form-label">
+											Upload Committee Order Letter*
+										</td>
+										<td colspan="2">
+						<input type="file" name="committee_order_letter" id="committee_order_letter" accept=".pdf,application/pdf" data-width="250">
+										</td>
+										<td colspan="2"></td>
+									</tr>
+									@else
+<tr>
+	<td colspan="2">Uploaded Committee Order File</td>
+	<td colspan="2">
+		<a href="{{route('view.uploadedfile',Crypt::encrypt($data->committee_order_letter))}}" target="_blank">
+			<button type="button" class="btn btn-info"><i class="fa fa-file-pdf-o"></i> View File</button>
+		</a>
+	</td>
+	<td colspan="2">
+	</td>
+</tr>
+									@endif
+									<tr>
+										<td colspan="2"></td>
+										<td colspan="4">
+<button type="button" class="btn btn-info gridbtn" style="width:220px;" onclick="updateInterviewDate('{{Crypt::encrypt($data->requestid)}}')">
+	<i class="fa fa-calendar"></i> Update Interview Date & Time
+</button>
 										</td>
 									</tr>
 									@endif
@@ -245,15 +270,18 @@ function prepareWorkOrder(rl,requestid)
 }
 
 
-jQuery(function($) {	
+jQuery(function($) {
 
-	$('.attachment').ace_file_input({
-		no_file:'No File ...',
-		btn_choose:'Resume',
-		btn_change:'Change',
-		btn_name:'fourthimage',
-		thumbnail:false //| true | large
-	});
+    if ($('#committee_order_letter').length) {
+
+        $('#committee_order_letter').ace_file_input({
+            no_file: 'No File ...',
+            btn_choose: 'Committee Order Letter*',
+            btn_change: 'Change',
+            btn_name: 'fourthimage',
+            thumbnail: false
+        });
+    }
 
 });
 
@@ -368,45 +396,121 @@ function parseDMY(dateStr) {
 
 function updateInterviewDate(requestid)
 {
-	var interviewdate = $("#interview_date").val();
-	bootbox.confirm('Do you confirm this action?.',function(result){
-		if(result)
-		{
-			$.ajax({
-				url: '{{route('updatedept.interviewdate')}}',
-				type: 'POST',
-				data: {'requestid':requestid,'interviewdate':interviewdate},
-				headers: {
-					'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') // CSRF token
-				},
-				success: function (response) {
-					if(response.status==200)
-					{
-						bootbox.alert({
-							message: response.message,
-							callback: function () {
-								setTimeout(function() { location.reload(); },1000);
-							}
-						});
-					}
-				},
-				error: function (xhr) {
-					if (xhr.responseJSON && xhr.responseJSON.errors) {
-						var errors = xhr.responseJSON.errors;
-						var allMessages = '';
+    var interviewdate = $("#interview_date").val();
 
-						$.each(errors, function(field, messages) {
-							$.each(messages, function(index, msg) {
-								allMessages += msg + '<br>';
-							});
-						});
-						bootbox.alert(allMessages);
-						setTimeout(function() { $(".no-skin").css("padding-right",""); },5000);
-					}			
-				}
-			});
-		}
-	});	
+    // Validate interview date
+    if ($.trim(interviewdate) === '') {
+        bootbox.alert('Please enter interview date.');
+        return false;
+    }
+
+    var formData = new FormData();
+
+    formData.append('requestid', requestid);
+    formData.append('interviewdate', interviewdate);
+    formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
+
+    // Committee Order Letter (if input is available)
+    var fileInput = $('#committee_order_letter')[0];
+
+    if (fileInput) {
+
+        var file = fileInput.files[0];
+
+        if (!file) {
+            bootbox.alert('Please upload Committee Order Letter.');
+            return false;
+        }
+
+        var extension = file.name.split('.').pop().toLowerCase();
+
+        if (extension !== 'pdf') {
+            bootbox.alert('Only PDF files are allowed for Committee Order Letter.');
+            return false;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            bootbox.alert('Committee Order Letter must not exceed 5 MB.');
+            return false;
+        }
+
+        formData.append('committee_order_letter', file);
+    }
+
+    bootbox.confirm('Do you confirm this action?', function(result) {
+
+        if (!result) {
+            return false;
+        }
+
+        var $button = $('.gridbtn');
+
+        $button.prop('disabled', true);
+
+        $.ajax({
+
+            url: '{{ route("updatedept.interviewdate") }}',
+            type: 'POST',
+            data: formData,
+            contentType: false,
+            processData: false,
+
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            },
+
+            success: function(response) {
+
+                if (response.status == 200) {
+
+                    bootbox.alert({
+                        message: response.message,
+                        callback: function() {
+                            location.reload();
+                        }
+                    });
+
+                } else {
+
+                    bootbox.alert(response.message || 'Unable to update interview date.');
+                }
+            },
+
+            error: function(xhr) {
+
+                var message = 'Something went wrong. Please try again.';
+
+                if (xhr.responseJSON && xhr.responseJSON.errors) {
+
+                    var errors = xhr.responseJSON.errors;
+                    var allMessages = '';
+
+                    $.each(errors, function(field, messages) {
+                        $.each(messages, function(index, msg) {
+                            allMessages += '<i class="fa fa-hand-o-right"></i> ' + msg + '<br>';
+                        });
+                    });
+
+                    message = allMessages;
+
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+
+                    message = xhr.responseJSON.message;
+                }
+
+                bootbox.alert(message);
+
+                setTimeout(function() {
+                    $(".no-skin").css("padding-right", "");
+                }, 5000);
+            },
+
+            complete: function() {
+                $button.prop('disabled', false);
+            }
+
+        });
+    });
 }
 
 </script>

@@ -2307,6 +2307,111 @@ class DepartmentManagementController extends Controller
 		return view('admin/department/department_viewdraft',compact('data','token','attachments','members','committee','html'));
 
     }
+
+	public function uploadCommitteeOrderLetter(Request $request)
+	{
+		$filePath 	= 	null;
+		$requestid 	= 	null;
+
+		try {
+
+			$userId = $request->session()->get('userId');
+
+			if(empty($userId))
+			{
+				return response()->json([
+					'status'  => 401,
+					'message' => 'Your session has expired. Please login again.'
+				], 401);
+			}
+
+			// Decrypt EoI Request ID
+			try
+			{
+				$requestid = Crypt::decrypt($request->requestid);
+			}
+			catch (\Exception $e) {
+				return response()->json([
+					'status'  => 400,
+					'message' => 'Invalid EoI request reference.'
+				], 400);
+			}
+
+			// Validate uploaded file
+			$request->validate([
+				'committee_order_letter' => [
+					'required',
+					'file',
+					'mimes:pdf',
+					'max:5120'
+				]
+			], [
+				'committee_order_letter.required' => 'Please select Committee Order Letter.',
+				'committee_order_letter.file'     => 'Please select a valid file.',
+				'committee_order_letter.mimes'    => 'Only PDF files are allowed.',
+				'committee_order_letter.max'      => 'Committee Order Letter must not exceed 5 MB.'
+			]);
+
+			// Check EoI record
+			$eoi = DB::table('eoi_request')
+				->where('requestid', $requestid)
+				->first();
+
+			if (!$eoi) {
+				return response()->json([
+					'status'  => 404,
+					'message' => 'EoI request record not found.'
+				], 404);
+			}
+
+			// Upload Committee Order Letter
+			$filePath = $request->file('committee_order_letter')
+				->store('uploads/committeeorderletters', 'public');
+
+			if (!$filePath) {
+				throw new \Exception('Unable to upload Committee Order Letter.');
+			}
+
+			// Update EoI Request
+			DB::table('eoi_request')
+				->where('requestid', $requestid)
+				->update([
+					'committeeOrderFile'     => 1,
+					'committee_order_letter' => $filePath
+				]);
+
+			return response()->json([
+				'status'  => 200,
+				'message' => 'Committee Order Letter uploaded successfully.',
+				'file'    => [
+					'name' => basename($filePath),
+					'path' => $filePath
+				]
+			], 200);
+
+		} catch (ValidationException $e) {
+
+			throw $e;
+
+		} catch (\Exception $e) {
+
+			// Delete uploaded file if database update fails
+			if ($filePath && Storage::disk('public')->exists($filePath)) {
+				Storage::disk('public')->delete($filePath);
+			}
+
+			\Log::error('Committee Order Letter Upload Error', [
+				'requestid' => $requestid,
+				'error'     => $e->getMessage()
+			]);
+
+			return response()->json([
+				'status'  => 500,
+				'message' => 'Unable to upload Committee Order Letter. Please try again.'
+			], 500);
+		}
+	}	
+	
     public function generateConfirmationOtp(Request $request)
 	{
         $rules = [
@@ -4611,60 +4716,172 @@ class DepartmentManagementController extends Controller
 		
 	}
 
-    public function updateDeptInterviewDate(Request $request)
+	public function updateDeptInterviewDate(Request $request)
 	{
-		request()->merge([
-			'requestid' => Crypt::decrypt(request('requestid'))
-		]);
-		
-		$rules = [
-			'requestid'		=>	'required|exists:eoi_request,requestid',
-			'interviewdate' =>	'required|date_format:d-m-Y g:i A',
-		];
-        $messages = [
-            'requestid.required'		=>	'EoI detail is required',
-			'interviewdate.required'	=>	'Interview date is required',
-			'interviewdate.date_format'	=>	'Invalid interview date',
-        ];
+		$filePath = null;
+		$requestid = null;
 
-        $validatedData 	= $request->validate($rules,$messages);
-		$userId			= $request->session()->get('userId');
-		
 		try
 		{
+			$userId = $request->session()->get('userId');
+
+			if (empty($userId)) {
+				return response()->json([
+					'status'  => 401,
+					'message' => 'Your session has expired. Please login again.'
+				], 401);
+			}
+
+			// Decrypt Request ID
+			try {
+				$requestid = Crypt::decrypt($request->requestid);
+			}
+			catch (\Exception $e) {
+				return response()->json([
+					'status'  => 400,
+					'message' => 'Invalid EoI request reference.'
+				], 400);
+			}
+
+			$request->merge([
+				'requestid' => $requestid
+			]);
+
+			// Check EoI record
+			$eoi = DB::table('eoi_request')
+				->where('requestid', $requestid)
+				->first();
+
+			if (!$eoi) {
+				return response()->json([
+					'status'  => 404,
+					'message' => 'EoI request record not found.'
+				], 404);
+			}
+
+			// Validation Rules
+			$rules = [
+				'requestid'     => 'required|exists:eoi_request,requestid',
+				'interviewdate' => 'required|date_format:d-m-Y g:i A',
+			];
+
+			// Committee Order Letter is mandatory if not uploaded
+			if ($eoi->committeeOrderFile == 0) {
+				$rules['committee_order_letter'] = [
+					'required',
+					'file',
+					'mimes:pdf',
+					'max:5120'
+				];
+			}
+
+			$messages = [
+				'requestid.required' => 'EoI detail is required.',
+				'interviewdate.required' => 'Interview date is required.',
+				'interviewdate.date_format' => 'Invalid interview date.',
+
+				'committee_order_letter.required' =>
+					'Please upload Committee Order Letter.',
+
+				'committee_order_letter.file' =>
+					'Please select a valid Committee Order Letter.',
+
+				'committee_order_letter.mimes' =>
+					'Only PDF files are allowed for Committee Order Letter.',
+
+				'committee_order_letter.max' =>
+					'Committee Order Letter must not exceed 5 MB.'
+			];
+
+			$validatedData = $request->validate($rules, $messages);
+
+			// Upload Committee Order Letter if required
+			if ($eoi->committeeOrderFile == 0) {
+
+				$filePath = $request->file('committee_order_letter')
+					->store('uploads/committeeorderletters', 'public');
+
+				if (!$filePath) {
+					throw new \Exception('Unable to upload Committee Order Letter.');
+				}
+			}
+
+			// Format Interview Date
+			$interviewDate = date(
+				'Y-m-d H:i:s',
+				strtotime($validatedData['interviewdate'])
+			);
+
 			DB::beginTransaction();
+
+			// Update Interview Date History
 			DB::table('eoi_interview_date')
-			->where('requestid',$validatedData['requestid'])
-			->whereNull('isUpdated')
-			->update([
-				'updated_on'	=>	now(),
-				'updated_by'	=>	$userId,
-				'isUpdated'		=>	1,
-				'updatedValue'	=>	date('Y\-m\-d H:i:s',strtotime($validatedData['interviewdate']))
-			]);
-			
+				->where('requestid', $requestid)
+				->whereNull('isUpdated')
+				->update([
+					'updated_on'  => now(),
+					'updated_by'  => $userId,
+					'isUpdated'   => 1,
+					'updatedValue' => $interviewDate
+				]);
+
+			// Update EoI Request
+			$updateData = [
+				'isInterviewSet' => 1,
+				'interviewdate'  => $interviewDate
+			];
+
+			// Update Committee Order Letter details
+			if ($filePath) {
+				$updateData['committeeOrderFile'] = 1;
+				$updateData['committee_order_letter'] = $filePath;
+			}
+
 			DB::table('eoi_request')
-			->where('requestid',$validatedData['requestid'])
-			->update([
-				'isInterviewSet'	=>	1,
-				'interviewdate'		=>	date('Y\-m\-d H:i:s',strtotime($validatedData['interviewdate']))
-			]);
-			
+				->where('requestid', $requestid)
+				->update($updateData);
+
+			// Update Vendor Participation Interview Date
 			DB::table('eoi_request_participation')
-			->where('requestid',$validatedData['requestid'])
-			->update([
-				'interviewdate'	=>	date('Y\-m\-d H:i:s',strtotime($validatedData['interviewdate']))
-			]);
+				->where('requestid', $requestid)
+				->update([
+					'interviewdate' => $interviewDate
+				]);
+
 			DB::commit();
-			return response()->json(['message' => 'Interview date and time updated successfully.','status'=>200]);
+
+			return response()->json([
+				'status'  => 200,
+				'message' => 'Interview date and time updated successfully.'
+					. ($filePath ? ' Committee Order Letter uploaded successfully.' : '')
+			], 200);
+
 		}
-		catch(QueryException $e)
-		{
-			rollBack();
-			Log::error('Error'.$e->getMessage());
-			return response()->json(['status'=>400,'message'=>'Something went wrong, please try again after some time.']);			
+		catch (\Illuminate\Validation\ValidationException $e) {
+
+			throw $e;
+
 		}
-    }
+		catch (\Exception $e) {
+
+			DB::rollBack();
+
+			// Remove uploaded file if database update fails
+			if ($filePath && Storage::disk('public')->exists($filePath)) {
+				Storage::disk('public')->delete($filePath);
+			}
+
+			Log::error('Update Department Interview Date Error', [
+				'requestid' => $requestid,
+				'error'     => $e->getMessage()
+			]);
+
+			return response()->json([
+				'status'  => 500,
+				'message' => 'Something went wrong. Please try again after some time.'
+			], 500);
+		}
+	}
 	
 }
 

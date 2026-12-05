@@ -51,6 +51,7 @@ Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(D
    Route::get('/master/depteoirequest/html','getDeptEoiRequestData')->name('depteoirequest.html');
    
    Route::get('/master/deptview/draft/{recordid}','departmentViewDraft')->name('deptview.draft');
+   Route::post('/upload/committee/order','uploadCommitteeOrderLetter')->name('upload.committee.order');
    Route::post('/generate_confirmation_otp','generateConfirmationOtp')->name('generate_confirmation_otp');
    Route::post('/verify_confirmation_otp','verifyConfirmationOtp')->name('verify_confirmation_otp');
    

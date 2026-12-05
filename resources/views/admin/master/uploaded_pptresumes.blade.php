@@ -107,6 +107,16 @@ $intDate='';
 									@else
 									<tr><td colspan="6" class="center">--No Record Found--</td></tr>
 									@endif
+									@if($data->committeeOrderFile==1)
+									<tr>
+										<td colspan="6" class="text-right">
+		<a href="{{route('view.uploadedfile',Crypt::encrypt($data->committee_order_letter))}}" target="_blank">
+			<button type="button" class="btn btn-info"><i class="fa fa-file-pdf-o"></i> View Committee Order Letter</button>
+		</a>
+											
+										</td>
+									</tr>
+									@endif
 								</table>
 							</div>
 						</div>
