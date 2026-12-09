@@ -175,6 +175,8 @@ $t=1;
 							<option value="2">Extended</option>
 							<option value="3">Expired</option>
 							<option value="4">Expiring within 60 days</option>
+							<option value="5">All Orders</option>
+							<option value="6">Non Deployed Active Work Orders</option>
 						</select>
 						
 <button type="button" class="btn btn-info gridbtn" onClick="loadData('{{ route('orderwiseresource.html') }}')" style="position:absolute; right:5px; width:120px;">

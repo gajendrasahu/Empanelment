@@ -102,6 +102,24 @@ class DeploymentDataService
 							date('Y-m-d', strtotime('+60 days'))
 						]);
 					})
+					->when($order_type==5,function($query) {
+						return $query->whereNotNull('a.orderdate')
+									 ->whereNotNull('a.workorderduedate');
+					})								
+					->when($order_type == 6, function ($query) {
+						return $query->where('a.workorderduedate', '>', now())
+									 ->whereNotExists(function ($subquery) {
+										 $subquery->select(DB::raw(1))
+											 ->from('eoi_resource_deployment as x')
+											 ->whereColumn('x.orderid', 'a.orderid')
+											 ->where('x.deployment_status', '!=', 'Pending');
+									 })
+									 ->whereExists(function ($subquery) {
+										 $subquery->select(DB::raw(1))
+											 ->from('eoi_resource_deployment as x')
+											 ->whereColumn('x.orderid', 'a.orderid');
+									 });
+					})
 					->where('a.isCancelled',0)
 					->orderBy('orderdate','DESC')
 					->get();

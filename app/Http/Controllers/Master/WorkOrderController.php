@@ -3143,6 +3143,24 @@ class WorkOrderController extends Controller
 						date('Y-m-d', strtotime('+60 days'))
 					]);
 				})
+				->when($order_type==5,function($query) {
+					return $query->whereNotNull('d.orderdate')
+								 ->whereNotNull('d.workorderduedate');
+				})												
+				->when($order_type == 6, function ($query) {
+					return $query->where('d.workorderduedate', '>', now())
+								 ->whereNotExists(function ($subquery) {
+									 $subquery->select(DB::raw(1))
+										 ->from('eoi_resource_deployment as x')
+										 ->whereColumn('x.orderid', 'd.orderid')
+										 ->where('x.deployment_status', '!=', 'Pending');
+								 })
+								 ->whereExists(function ($subquery) {
+									 $subquery->select(DB::raw(1))
+										 ->from('eoi_resource_deployment as x')
+										 ->whereColumn('x.orderid', 'd.orderid');
+								 });
+				})
 				->when($pagesearch != '', function ($query) use ($pagesearch) {
 					$query->where(function ($q) use ($pagesearch) {
 						$q->where('a.name', 'like', "%{$pagesearch}%")
