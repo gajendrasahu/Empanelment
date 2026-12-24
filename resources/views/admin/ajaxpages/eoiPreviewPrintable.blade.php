@@ -86,7 +86,7 @@ td
 }
 .expression
 {
-	
+	padding:16px;
 }
 .page-break {
   page-break-after: always;
@@ -95,7 +95,7 @@ td
 </head>
 <body>
 @if($data->categoryid==2)
-<table style="width:99.8%; height:11.69in; text-align:center; border:none!important; background-color:#95b3d7;">
+<table style="width:100%; height:11.69in; text-align:center; border:none!important; background-color:#95b3d7;">
 	<tr>
 		<td style="width:40%;"></td>
 		<td style="width:50%; background-color:white; padding:10px; text-align:left;">
@@ -108,8 +108,8 @@ Chhattisgarh–492001<br>Tel.: +91-771-
 </p>
 			</div>
 			<div class="expression">
-			<h3 style="font-size:30px;">Expression of Interest (EoI)</h3>
-			<span style="font-weight:550; line-height:25px;">{{$data->projecttitle}}</span>
+			<h3 style="font-size:32px; font-weight:500;">Expression of Interest (EoI)</h3>
+			<span style="font-size:40px; font-weight:550;">{{$data->projecttitle}}</span>
 			</div>
 		</td>
 		<td style="width:10%;">
@@ -117,6 +117,7 @@ Chhattisgarh–492001<br>Tel.: +91-771-
 		</td>
 	</tr>
 </table>
+
 @else
 <table style="width:99.8%; height:11.69in; border:none!important; background-image:url('{{ asset('panel/assets/images/basic/templatebg.png') }}'); background-repeat:no-repeat; background-position:left top; background-size:auto 100%;">
     <tr style="height:180px;">
@@ -186,7 +187,7 @@ Raipur, Chhatttisgarh-492001.<br>Email : ceochips@nic.in
 </table>
 @endif
 
-<table style="width:99.8%; border-collapse:collapse; margin-top:10px;" border="1">
+<table style="width:100%; border-collapse:collapse; margin-top:10px;" border="1">
 	<tr>
 		<td colspan="2" class="padding-8 form-label head-bg"><b>1) Fact Sheet</b></td>
 	</tr>
@@ -204,7 +205,7 @@ Raipur, Chhatttisgarh-492001.<br>Email : ceochips@nic.in
 	</tr>
 	<tr>
 		<td class="padding-8 form-label">Last Date of Pre-bid Query</td>
-		<td class="padding-8">@if($data->prebidlastdate!=''){{ date('d-m-Y',strtotime($data->prebidlastdate)) }}@endif</td>
+		<td class="padding-8">@if($data->prebidlastdate!=''){{ date('d-m-Y, h:i A',strtotime($data->prebidlastdate)) }}@endif</td>
 	</tr>
 	<tr>
 		<td class="padding-8 form-label">Last Date for Submission of Proposals</td>
@@ -214,6 +215,16 @@ Raipur, Chhatttisgarh-492001.<br>Email : ceochips@nic.in
 		<td class="padding-8 form-label" nowrap>Tentative Date of Presentation and Interview</td>
 		<td class="padding-8">@if($data->interviewdate!='' && $data->interviewdate!='1970-01-01'){{ date('d-m-Y',strtotime($data->interviewdate)) }}@endif</td>
 	</tr>
+	@if($data->categoryid==2)
+	<tr>
+		<td class="padding-8 form-label" nowrap>Place of Presentation and Interview</td>
+		<td class="padding-8">@if($data->interview_place!=''){{ $data->interview_place }}@endif</td>
+	</tr>
+	<tr>
+		<td class="padding-8 form-label" nowrap>Method of Selection</td>
+		<td class="padding-8">@if($data->selection_method!=''){{ $data->selection_method }}@endif</td>
+	</tr>
+	@endif
 	<tr>
 		<td class="padding-8 form-label">Address for Communication</td>
 		<td class="padding-8">{!! $data->communicationaddress !!}</td>
@@ -239,24 +250,28 @@ Raipur, Chhatttisgarh-492001.<br>Email : ceochips@nic.in
 
 
 <table style="width:99.8%; border-collapse:collapse; margin-top:10px;" border="1">
+	@if($data->anyother!='')
+	<tr>
+		<td colspan="2" class="padding-8 form-label head-bg"><b>4) Other Information (If Any)</b></td>
+	</tr>
+	<tr>
+		<td colspan="2" class="padding-8">{!! $data->anyother !!}</td>
+	</tr>
+	@endif
 
 	<tr>
-		<td colspan="2" class="padding-8 form-label head-bg"><b>4) Team Requirement</b></td>
+		<td colspan="2" class="padding-8 form-label head-bg"><b>5) Team Composition</b></td>
 	</tr>
+	<tr>
+		<td colspan="2" style="padding:0px;">{!! $team_composition !!}</td>
+	</tr>
+	
 	@foreach($html as $row)
 		<tr>
 			<td colspan="2" style="padding:0px;">{!! $row !!}</td>
 		</tr>
 	@endforeach				
 	
-	@if($data->anyother!='')
-	<tr>
-		<td colspan="2" class="padding-8 form-label head-bg"><b>5) Other Information (If Any)</b></td>
-	</tr>
-	<tr>
-		<td colspan="2" class="padding-8">{!! $data->anyother !!}</td>
-	</tr>
-	@endif
 @if($data->evaluationprocess!='')
 	<tr>
 		<td colspan="2" class="padding-8 form-label head-bg"><b>{{$data->evaluation_index++}}) Evaluation Process</b></td>

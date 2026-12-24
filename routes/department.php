@@ -25,7 +25,6 @@ Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(D
    
    Route::post('/master/add/deptcommittee','addDeptEoiCommitteeMember')->name('add.deptcommittee');   
 
-
    Route::get('/master/add/hiring','addHiring')->name('add.hiring');   
    
    Route::post('/master/add/eoirecord','addEoiRecord')->name('add.eoirecord');   
@@ -120,7 +119,9 @@ Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(D
    Route::post('/master/submitprebid/response/{recordid?}','submitPreBidResponse')->name('submitprebid.response');
    
    Route::post('/master/updatedept/interviewdate','updateDeptInterviewDate')->name('updatedept.interviewdate');
+   
 });
+
 
 Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(DepartmentInvoiceController::class)->group(function()
 {
@@ -128,3 +129,4 @@ Route::middleware(['isLoggedIn','check.method','role:DEPARTMENT'])->controller(D
 	Route::get('/master/department/html','getDeptInvoiceData')->name('deptinvoicehistory.html');
 	Route::get('/master/department/mark/{recordid?}','markAsSeen')->name('deptmark.invoice');
 });
+

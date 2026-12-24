@@ -25,6 +25,7 @@ use App\Services\TierWiseDataService;
 use Illuminate\Support\Str;
 use Smalot\PdfParser\Parser;
 use App\Services\DeploymentDataService;
+use Illuminate\Support\Facades\Cache;
 use App\Services\FeatureService;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SendOTPMail;
@@ -1270,28 +1271,38 @@ class DepartmentManagementController extends Controller
 		{
 			Session::put('projecttitle',$exists->projecttitle);
 			Session::put('projectduration',$exists->projectduration);
+			Session::put('deployment_due_days',$exists->deployment_due_days);
 			Session::put('categoryid',$exists->categoryid);
 			Session::put('subrequirementtype',$exists->subrequirementtype);
 			Session::put('tierid',$exists->tierid);			
+
 			$scope				=	$exists->scopeofwork;
 			$aboutproject		=	$exists->aboutproject;
 			$anyother			=	$exists->anyother;
+			$deployment_due_days=	$exists->deployment_due_days;
 			$projectobjective	=	$exists->projectobjective;
+			$isVerified			=	$exists->isVerified;
+			$submitted_by_email	=	$exists->submitted_by_email;
 		}
 		else
 		{
 			Session::forget('projecttitle');
 			Session::forget('projectduration');
+			Session::forget('deployment_due_days');
 			Session::forget('categoryid');
 			Session::forget('tierid');
+			
 			$scope				=	"";
 			$aboutproject		=	"";
 			$anyother			=	"";
+			$deployment_due_days=	"";
 			$projectobjective	=	"";
+			$isVerified			=	"";
+			$submitted_by_email	=	"";
 		}
 		$sector		=	DB::table('sector_tbl')->orderby('sectorname')->get();
 		
-        return view('admin/department/hiring_add',compact('token','category','tier','sector','scope','aboutproject','anyother','projectobjective'));
+        return view('admin/department/hiring_add',compact('token','category','tier','sector','scope','aboutproject','anyother','deployment_due_days','projectobjective','isVerified','submitted_by_email'));
     }
 	
 	public function addEoiRecord(Request $request)
@@ -1698,9 +1709,7 @@ class DepartmentManagementController extends Controller
 		{
 			try 
 			{
-				$counter = DB::table('eoi_temp_requirement')
-							->where('categoryid','!=',0)
-							->where('userid', $userId)->count();
+				$counter = DB::table('eoi_temp_requirement')->where('categoryid','!=',0)->where('userid', $userId)->count();
 
 				if($counter==0)
 				{
@@ -1722,26 +1731,29 @@ class DepartmentManagementController extends Controller
 					$tierId 			=	session('tierid');
 					$projecttitle		=	session('projecttitle');
 					$projectduration	=	session('projectduration');
+					$deployment_due_days=	session('deployment_due_days');
 			
 
-					if (!$categoryId || !$tierId || !$projecttitle || !$projectduration) {
+					if(!$categoryId || !$tierId || !$projecttitle || !$projectduration)
+					{
 						throw ValidationException::withMessages([
 							'session' => ['Session expired or incomplete. Please restart the process.']
 						]);
 					}
 
 					// Fetch pricing
-					$pricing = DB::table('pricing_tbl')
-						->where('categoryid', $categoryId)
-						->where('tierid', $tierId)
-						->lockForUpdate()
-						->first();
+					$pricing	=	DB::table('pricing_tbl')
+									->where('categoryid',$categoryId)
+									->where('tierid',$tierId)
+									->lockForUpdate()
+									->first();
 					
 					// Insert into eoi_request
 					$requestId = DB::table('eoi_request')->insertGetId([
 						'userid'             => $userId,
 						'projecttitle'		 => $projecttitle,
 						'projectduration'	 => $projectduration,
+						'deployment_due_days'=>	$deployment_due_days ?? NULL,
 						'projectobjective'	 => $validatedData['projectobjective'],
 						'categoryid'         => $categoryId,
 						'createdby'          => $userId,
@@ -1753,7 +1765,9 @@ class DepartmentManagementController extends Controller
 						'anyother'	 		 => $validatedData['anyother'],
 						'authorizationletter'=>	$auth_letter,
 						'tier_choice'		 => $validatedData['tier_choice'],
-						'approvalClosed'	 => 1
+						'approvalClosed'	 => 1,
+						'submitted_by_email' => session('eoi_verified_email') ?? NULL,
+						'submitted_by' 		 => session('eoi_verified_name') ?? NULL,
 					]);
 
 					// Move records from temp to request_detail
@@ -1806,25 +1820,26 @@ class DepartmentManagementController extends Controller
 					// Optionally clear session vars after successful submission
 					foreach ($attachmenttitles as $index => $attachmenttitle)
 					{
-						$file         = $attachmentfiles[$index] ?? null;
-						$filePath     = "";
+						$file		=	$attachmentfiles[$index] ?? null;
+						$filePath	= 	"";
 
-						if ($file) {
+						if($file)
+						{
 							$filePath = $file->store('uploads/eoiattachments','public');
 						}
 						if($attachmenttitle!='' && $filePath!='')
 						{
 							DB::table('eoi_request_attachment')->insert([
-								'eoirequestid'   	=> $requestId,
-								'attachmenttitle'   => $attachmenttitle,
-								'attachmentfile'  	=> $filePath,					
-								'created_by'  		=> Session('userId'),
-								'creationdate'  	=> now()
+								'eoirequestid'		=>	$requestId,
+								'attachmenttitle'   => 	$attachmenttitle,
+								'attachmentfile'  	=> 	$filePath,					
+								'created_by'  		=> 	Session('userId'),
+								'creationdate'  	=> 	now()
 							]);
 						}
 					}
 					
-					Session::forget(['categoryid', 'tierid', 'subrequirementtype','duration_month']);
+					Session::forget(['categoryid','tierid','subrequirementtype','duration_month','eoi_verified_email','eoi_verified_name']);
 				});
 				
 				return redirect()->route('selection.process')->with('success','Record saved successfully.');
@@ -2168,56 +2183,64 @@ class DepartmentManagementController extends Controller
 		}
 		
         $rules = [
-			'projecttitle' 		=> 'required',
-			'projectduration'	=> 'required',
-			'projectobjective'	=> 'required',
-			'scopeofwork' 		=> 'required',
-			'anyother' 			=> 'nullable',
+			'projecttitle' 			=>	'required',
+			'projectduration'		=> 	'required',
+			'deployment_due_days'	=> 	'required',
+			'projectobjective'		=> 	'required',
+			'scopeofwork' 			=> 	'required',
+			'anyother' 				=> 	'nullable',
         ];
 
         $messages = [
-            'projecttitle.required'		=>	'Project name is required',
-			'projectduration.required'	=> 	'Project duration is required',
-			'scopeofwork.required'		=> 	'Scope of work is required',
-			'projectobjective.required'	=> 	'Project objective is required',
+            'projecttitle.required'			=>	'Project name is required',
+			'projectduration.required'		=> 	'Project duration is required',
+			'deployment_due_days.required'	=> 	'Resource deployment timeline is required',
+			'scopeofwork.required'			=> 	'Scope of work is required',
+			'projectobjective.required'		=> 	'Project objective is required',
         ];
-		$validatedData 	= $request->validate($rules,$messages);
-		
+
+		$validatedData 	= 	$request->validate($rules,$messages);
 		$userId			=	$request->session()->get('userId');
 		$departmentId	=	$request->session()->get('departmentId');
 		
-		
 		$data	=	DB::table('eoi_temp_requirement')->where('userid','=',$userId)->get();
 
-		$exists 		= 	DB::table('eoi_temp_requirement')->where('userid', $userId)->exists();
+		$exists	=	DB::table('eoi_temp_requirement')->where('userid',$userId)->exists();
+		
 		if($exists)
 		{
-			DB::table('eoi_temp_requirement')->where('userid',$userId)->update([
-				'projecttitle'		=>	$validatedData['projecttitle'],
-				'projectduration'	=>	$validatedData['projectduration'],
-				'projectobjective'	=>	$validatedData['projectobjective'],
-				'scopeofwork'		=>	$validatedData['scopeofwork'],
-				'anyother'			=>	$validatedData['anyother'] ?? '',
+			DB::table('eoi_temp_requirement')
+			->where('userid',$userId)
+			->update([
+				'projecttitle'			=>	$validatedData['projecttitle'],
+				'projectduration'		=>	$validatedData['projectduration'],
+				'deployment_due_days'	=>	$validatedData['deployment_due_days'],
+				'projectobjective'		=>	$validatedData['projectobjective'],
+				'scopeofwork'			=>	$validatedData['scopeofwork'],
+				'anyother'				=>	$validatedData['anyother'] ?? '',
 			]);
 
 			return response()->json([
-				'message' => 'Record saved successfully',
-				'status' => 200,
+				'message' 	=> 	'Record saved successfully',
+				'status' 	=> 	200,
 			], 200);
 		} 
 		else
 		{
-			DB::table('eoi_temp_requirement')->insert([
-				'projecttitle'		=>	$validatedData['projecttitle'],
-				'projectduration'	=>	$validatedData['projectduration'],
-				'projectobjective'	=>	$validatedData['projectobjective'],
-				'scopeofwork'		=>	$validatedData['scopeofwork'],
-				'anyother'			=>	$validatedData['anyother'] ?? '',
-				'userid'			=>	$userId
+			DB::table('eoi_temp_requirement')
+			->insert([
+				'projecttitle'			=>	$validatedData['projecttitle'],
+				'projectduration'		=>	$validatedData['projectduration'],
+				'deployment_due_days'	=>	$validatedData['deployment_due_days'],
+				'projectobjective'		=>	$validatedData['projectobjective'],
+				'scopeofwork'			=>	$validatedData['scopeofwork'],
+				'anyother'				=>	$validatedData['anyother'] ?? '',
+				'userid'				=>	$userId
 			]);
+			
 			return response()->json([
-				'message' => 'Record saved successfully',
-				'status' => 200,
+				'message'	=>	'Record saved successfully',
+				'status' 	=> 	200,
 			], 200);
 			
 		}		
@@ -4882,7 +4905,7 @@ class DepartmentManagementController extends Controller
 			], 500);
 		}
 	}
-	
+
 }
 
 

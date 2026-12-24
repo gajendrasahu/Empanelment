@@ -693,13 +693,13 @@ $('.download-eoi-doc').on('click', function () {
 	var releasedate = $('input[name="releasedate"]').val();
 	var prebidlastdate = $('input[name="prebidlastdate"]').val();
 	var deadlinedate = $('input[name="deadlinedate"]').val();
-
+	/*
 	if(releasedate=='' || prebidlastdate=='' || deadlinedate=='')
 	{
 		bootbox.alert('Please enter the Release Date, Pre-Bid Last Date, and Submission Last Date.');
 		return false;
 	}
-
+	*/
     var docUrl = $(this).data('url');
 
     var params = {

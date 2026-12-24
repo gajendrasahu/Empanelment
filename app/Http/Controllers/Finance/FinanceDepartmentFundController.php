@@ -86,13 +86,11 @@ class FinanceDepartmentFundController extends Controller
 						")
 					)
 					->groupBy('request_id'),
-
 				'ob',
 				'ob.request_id',
 				'=',
 				'e.requestid'
 			)
-
 			// Department Payments
 			->leftJoinSub(
 				DB::table('finance_department_payment as dp')
@@ -109,7 +107,6 @@ class FinanceDepartmentFundController extends Controller
 								END
 							) AS vendor_funding_received
 						"),
-
 						DB::raw("
 							SUM(
 								CASE

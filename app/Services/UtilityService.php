@@ -31,6 +31,44 @@ class UtilityService
     {
 		return DB::table('jobcategory_tbl')->select('categoryid','jobcategory')->orderBy('jobcategory')->get();
     }
+
+
+    public function getInvoicedFirms()
+    {
+		return	DB::table('vendor_tbl as a')
+				->select('a.vendorid','a.companyname','a.shortname')
+				->join('vendor_invoices as b','b.vendorid','=','a.vendorid')
+				->distinct()
+				->whereNull('a.parentVendorId')
+				->orderBy('a.companyname')
+				->get();
+		
+    }
+
+    public function getInvoicedDepartments()
+    {
+		return DB::table('vendor_invoices as inv')
+				->select('dept.departmentid','dept.departmentname','dept.shortname')
+				->Join('eoi_work_order as wo','wo.orderid','=','inv.orderid')
+				->Join('department_tbl as dept','dept.departmentid','=','wo.department_id')
+				->where('dept.isprojectmanager','=',0)
+				->distinct()
+				->orderBy('dept.departmentname')
+				->get();
+    }
+
+    public function getInvoicedProjectManagers()
+    {
+		return DB::table('vendor_invoices as inv')
+				->select('dept.departmentid','dept.departmentname','dept.shortname')
+				->Join('eoi_work_order as wo','wo.orderid','=','inv.orderid')
+				->Join('department_tbl as dept','dept.departmentid','=','wo.department_id')
+				->where('dept.isprojectmanager','=',1)
+				->distinct()
+				->orderBy('dept.departmentname')
+				->get();
+
+    }
 	
 }
 ?>

@@ -117,9 +117,9 @@ $t=0;
 								<span class="text-danger">@error('projectobjective') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }} </i> @enderror</span>
 							</div>
 							<div class="col-sm-12 padding-5">
-<button type="button" class="multi-btn multi-btn-info frmSaveOnly" tabindex="{{$t++}}" id="" style="width:150px;">
-<i class="fa fa-save"></i> Save Progress
-</button>		
+								<button type="button" class="multi-btn multi-btn-info frmSaveOnly" tabindex="{{$t++}}" id="" style="width:150px;">
+								<i class="fa fa-save"></i> Save Progress
+								</button>		
 							</div>
 							<div class="col-sm-12 padding-5">
 								<span class="form-label">Scope of Work <label id="req">*</label></span> <a href="#" class="open-scope sample-link" data-url="{{ route('read.scopeofwork') }}">(Click here for sample data)</a>
@@ -139,8 +139,16 @@ $t=0;
 
 								<span class="text-danger">@error('anyother') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }} </i> @enderror</span>
 							</div>
-							<div class="col-sm-12">&nbsp;</div>
+							
+							<div class="col-sm-6 padding-5">
+								<span class="form-label">Resource Deployment Date <b>(W+Days from Work Order Issuance)</b>
+									<label id="req">&nbsp;</label>
+								</span>
+								<input type="number" name="deployment_due_days" id="deployment_due_days" class="numbers br-5 width-200" placeholder="Resource Deployment Timeline (Days)" value="{{old('deployment_due_days',$deployment_due_days)}}" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}">
 
+								<span class="text-danger">@error('deployment_due_days') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }} </i> @enderror</span>
+							</div>
+							<div class="col-sm-12">&nbsp;</div>
                         </div>
                         
                         <!-- Step 2: EoI Details -->
@@ -154,7 +162,6 @@ $t=0;
 									<option value="{{ $itm->categoryid }}" {{ intval(old('categoryid',session('categoryid')))===$itm->categoryid ? 'selected' : '' }}>{{ strtoupper($itm->jobcategory) }}</option>
 									@endif
 									@endforeach
-									
 								</select>
 								<input type="hidden" name="tierid" id="tierid" value="1">
 								<span class="text-danger">@error('categoryid') <i class="fa fa-hand-o-right"> {{ strtoupper($message) }} </i> @enderror</span>
@@ -185,10 +192,10 @@ $t=0;
 								</tr>
 								<tr>
 									<td class="padding-10 upload-input">
-							<input type="text" name="authletter" required placeholder="" readonly autocomplete="off" class="form-control full-wdth" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" value="Request letter from authorized signatory*">
+										<input type="text" name="authletter" required placeholder="" readonly autocomplete="off" class="form-control full-wdth" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" value="Request letter from authorized signatory*">
 									</td>
-									<td class="padding-10 upload-file" >
-							<input type="file" class="form-control attachment" required name="auth_letter" id="auth_letter" accept=".pdf" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" />
+									<td class="padding-10 upload-file">
+										<input type="file" class="form-control attachment" required name="auth_letter" id="auth_letter" accept=".pdf" onKeyPress="return OnKeyPress(this, event)" tabindex="{{$t++}}" />
 									</td>
 								</tr>
 							
@@ -235,7 +242,6 @@ $t=0;
 									</td>
 								</tr>
 							</table>
-								
                         </div>
                         
                        
@@ -246,7 +252,9 @@ $t=0;
 
 
                             <button type="button" class="multi-btn multi-btn-default" id="prevBtn" onclick="changeStep(-1)"><i class="fa fa-angle-double-left"></i> Previous</button>
+
                             <button type="button" class="multi-btn multi-btn-primary" id="nextBtn" onclick="changeStep(1)">Next <i class="fa fa-angle-double-right"></i></button>
+
                             <button type="button" class="multi-btn multi-btn-success" id="submitBtn" style="display: none;">Submit EoI</button>
 							
 							<button type="button" class="multi-btn multi-btn-success" id="clrBtn">Clear All Data</button>
@@ -760,18 +768,176 @@ jQuery(function($) {
         if (attachmentError) return false;
 
         // Final confirmation
-        bootbox.confirm('Do you want to submit this EoI request?', function(result) {
-            if (result) {
-                const recs = parseInt($('#recs').val());
-                if (recs >= 1) {
-                    $('#frm')[0].submit();
-                } else {
-                    bootbox.alert("To proceed, please add at least one resource detail before submitting your request.");
-                }
-            }
-        });
+		bootbox.confirm('Do you want to submit this EoI request?', function(result) {
+
+			if (result) {
+
+				const recs = parseInt($('#recs').val());
+
+				if (recs >= 1) {
+
+					// Start email OTP verification
+					startEmailOtpVerification();
+
+				} else {
+
+					bootbox.alert(
+						"To proceed, please add at least one resource detail before submitting your request."
+					);
+
+				}
+			}
+		});
     });
 
+function startEmailOtpVerification() {
+
+    // Ask for name and email
+    const dialog = bootbox.dialog({
+        title: 'Email Verification',
+        message: `
+            <div class="form-group">
+                <label>Full Name <span class="text-danger">*</span></label>
+                <input type="text" id="otp_name" class="form-control"
+                       placeholder="Enter your full name">
+            </div>
+
+            <div class="form-group">
+                <label>Email Address <span class="text-danger">*</span></label>
+                <input type="email" id="otp_email" class="form-control"
+                       placeholder="Enter your email address">
+            </div>
+        `,
+        buttons: {
+            cancel: {
+                label: 'Cancel',
+                className: 'btn-secondary'
+            },
+            send: {
+                label: 'Send OTP',
+                className: 'btn-primary',
+                callback: function () {
+
+                    const name = $('#otp_name').val().trim();
+                    const email = $('#otp_email').val().trim();
+
+                    if (name === '') {
+                        bootbox.alert('Please enter your name.');
+                        return false;
+                    }
+
+                    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+                    if (!emailPattern.test(email)) {
+                        bootbox.alert('Please enter a valid email address.');
+                        return false;
+                    }
+
+                    // Request OTP from server
+                    $.ajax({
+                        url: "{{ route('send.eoi.verification.otp') }}",
+                        type: 'POST',
+                        dataType: 'json',
+                        data: {
+							_token: $('meta[name="csrf-token"]').attr('content'),
+                            name: name,
+                            email: email
+                        },
+                        success: function (response) {
+
+                            if (response.success) {
+
+                                dialog.modal('hide');
+
+                                bootbox.prompt({
+                                    title: 'Verify Email OTP',
+                                    message: 'An OTP has been sent to ' + $('<div>').text(email).html(),
+                                    inputType: 'text',
+                                    placeholder: 'Enter 6-digit OTP',
+                                    callback: function (otp) {
+
+                                        if(otp===null){
+                                            return;
+                                        }
+
+                                        if (!/^\d{6}$/.test(otp.trim())) {
+                                            bootbox.alert('Please enter a valid 6-digit OTP.');
+                                            return;
+                                        }
+
+                                        // Verify OTP with server
+                                        $.ajax({
+                                            url: "{{ route('eoi.otp.verification') }}",
+                                            type: 'POST',
+                                            dataType: 'json',
+                                            data: {
+												_token: $('meta[name="csrf-token"]').attr('content'),
+                                                email:email,
+												name:name,
+                                                otp:otp.trim()
+                                            },
+                                            success: function (verifyResponse) {
+                                                if (verifyResponse.success) {
+                                                    bootbox.alert(
+                                                        'Email verified successfully!',
+                                                        function () {
+                                                            // Submit the original form
+                                                            $('#frm')[0].submit();
+                                                        }
+                                                    );
+                                                } else {
+                                                    bootbox.alert(
+                                                        verifyResponse.message ||
+                                                        'Invalid OTP. Please try again.'
+                                                    );
+                                                }
+                                            },
+                                            error: function () {
+                                                bootbox.alert('Unable to verify OTP. Please try again.');
+                                            }
+                                        });
+                                    }
+                                });
+
+                            } else {
+                                bootbox.alert(
+                                    response.message || 'Unable to send OTP.'
+                                );
+                            }
+                        },
+						error: function (xhr, status, error) {
+
+							console.log('AJAX Status:', status);
+							console.log('HTTP Status:', xhr.status);
+							console.log('Error:', error);
+							console.log('Response:', xhr.responseText);
+
+							let message = 'Unable to send OTP. Please try again.';
+
+							if (xhr.responseJSON) {
+								if (xhr.responseJSON.message) {
+									message = xhr.responseJSON.message;
+								}
+
+								if (xhr.responseJSON.errors) {
+									message = Object.values(xhr.responseJSON.errors)
+										.flat()
+										.join('\n');
+								}
+							}
+
+							bootbox.alert(
+								'HTTP Status: ' + xhr.status + '<br>' + message
+							);
+						}
+                    });
+
+                    return false;
+                }
+            }
+        }
+    });
+}
     // -----------------------------
     // Print EoI
     // -----------------------------
@@ -850,15 +1016,21 @@ jQuery(function($) {
     $('#nextBtn').on('click', function(e) {
         e.preventDefault();
         tinymce.triggerSave();
-
+		
         const formData = new FormData();
         formData.append('_token', '{{ csrf_token() }}');
-        formData.append('projectobjective', $('#projectobjective').val().trim());
-        formData.append('scopeofwork', $('#scopeofwork').val().trim());
-        formData.append('anyother', $('#anyother').val().trim());
-        formData.append('projecttitle', $('#projecttitle').val().trim());
-        formData.append('projectduration', $('#projectduration').val().trim());
 
+        formData.append('projecttitle',$('#projecttitle').val().trim());
+        formData.append('projectduration',$('#projectduration').val().trim());
+		formData.append('deployment_due_days',$('#deployment_due_days').val().trim());
+
+        formData.append('projectobjective',$('#projectobjective').val().trim());
+        formData.append('scopeofwork',$('#scopeofwork').val().trim());
+        formData.append('anyother',$('#anyother').val().trim());
+		
+		alert($('#projectobjective').val().trim());
+		alert($('#scopeofwork').val().trim());
+		
         $.ajax({
             url: '{{ route("saveonly.eoi") }}',
             method: 'POST',
@@ -866,12 +1038,12 @@ jQuery(function($) {
             processData: false,
             contentType: false,
             success: function(response) {
-                if (response.status !== 200) {
+                if(response.status !== 200) {
                     bootbox.alert('Something went wrong: ' + response.message);
                 }
             },
             error: function(xhr) {
-                if (xhr.responseJSON?.errors) {
+                if(xhr.responseJSON?.errors) {
                     let allMessages = '';
                     $.each(xhr.responseJSON.errors, (field, messages) => {
                         messages.forEach(msg => { allMessages += msg + '<br>'; });

@@ -4,7 +4,7 @@ $i = 1;
 @foreach ($data as $item)
 	<tr class="mytr pd-8" id="item-{{ $i }}">
 		<td style="width:30px; text-align:center;" nowrap>{{ $i++ }}</td>
-		<td nowrap class="first-column-name">{{ $item->name}}</td>
+		<td nowrap class="first-column-name">{{ $item->name}}<br><span style="font-weight:normal; font-size:10px;">{{ $item->officelocation}}</span></td>
 		<td>{{ strtolower($item->email)}}</td>
 		<td nowrap>{{ $item->tiername}}</td>
 		<td nowrap>

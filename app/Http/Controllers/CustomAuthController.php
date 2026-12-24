@@ -35,16 +35,36 @@ class CustomAuthController extends Controller
 			->where('token', $request->token)
 			->first();
 
-		if (!$reset) {
+		if(!$reset)
+		{
 			return back()->with('fail', 'Invalid or expired reset token.');
 		}
+		
+		$isPmDept	=	DB::table('department_tbl')->select('departmentid','userid')->where('officialemail',$request->email)->first();
 
-		DB::table('users_tbl')
-		->where('email', $request->email)
-		->update([
-			'password'	=> 	Hash::make($request->user_password),
-			'pass_word' =>	NULL,
-		]);
+		if($isPmDept)
+		{
+			$updated	=	DB::table('users_tbl')
+							->where('userid', $isPmDept->userid)
+							->update([
+								'password'  => Hash::make($request->user_password),
+								'pass_word' => null,
+							]);
+		}
+		else
+		{
+			$updated	=	DB::table('users_tbl')
+							->where('email', $request->email)
+							->update([
+								'password'  => Hash::make($request->user_password),
+								'pass_word' => null,
+							]);
+		}		
+
+		if(!$updated)
+		{
+			return back()->with('fail', 'User account not found or password unchanged.');
+		}
 
 		DB::table('password_resets')->where('email', $request->email)->delete();
 

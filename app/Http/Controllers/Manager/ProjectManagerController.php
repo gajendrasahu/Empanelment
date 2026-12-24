@@ -6058,7 +6058,482 @@ class ProjectManagerController extends Controller
 		return redirect()->route('deptview.draft',['recordid'	=>	Crypt::encrypt($requestid)])
                      ->with('success','EoI update confirmed successfully.');
 	}
+
+
+    public function orderWiseResource(Request $request)
+	{
+        Session::put('adminmenu','pmorderinvoices');
+		Session::put('adminsubmenu','pmorderresources');
+		Session::put('menid',152);
+		$userId			= $request->session()->get('userId');
+		$departmentId	= $request->session()->get('departmentId');
+		$issuper		= $request->session()->get('issuper');
+
+		$token	=	rand('100000','999999').''.time();
+		Session::put('form_token', $token);
+		
+		$department	=	DB::table('department_tbl')->select('departmentid','departmentname')->where('departmentid',$departmentId)->first();
+		
+		$vendorids	=	DB::table('eoi_work_order')->where('department_id',$departmentId)->pluck('vendorid');
+		
+		$vendors=	DB::table('vendor_tbl as a')
+						->select('a.vendorid','a.companyname','a.shortname')
+						->whereIn('a.vendorid',$vendorids)
+						->orderby('a.companyname')
+						->get();
+
 	
+		$sectors	=	DB::table('sector_tbl')->orderBy('sectorname')->get();
+		
+		$positions	=	DB::table('position_tbl')->orderBy('consultantposition')->get();
+		$categories	=	DB::table('jobcategory_tbl')->orderBy('jobcategory')->get();
+		
+		$levels	=	DB::table('remuneration_tbl')->select('experiencelevel')->where('experiencelevel','!=',0)->distinct('experiencelevel')->orderBy('experiencelevel')->get();
+		
+		return view('admin/manager/orderwise_resource',compact('department','vendors','sectors','positions','levels','token','categories'));
+    }
+	
+	
+    public function getOrderWiseResource(Request $request)
+	{
+		$userId			= 	$request->session()->get('userId');
+		$departmentId	= 	$request->session()->get('departmentId');
+		
+		$categoryid		=	$request->input('categoryid');
+		$vendorid		=	$request->input('vendorid');
+		$sectorid		=	$request->input('sectorid') ?? NULL;
+		$positionid		=	$request->input('positionid') ?? NULL;
+		$experiencelevel=	$request->input('experiencelevel') ?? NULL;
+		$order_type		=	$request->input('order_type');
+		$pagesearch		=	$request->input('pagesearch');
+		
+		$data	=	$this->deploymentService->getOrderWiseResource($request,$categoryid,$vendorid,$departmentId,$sectorid,$positionid,$experiencelevel,$order_type,$pagesearch);
+
+		$sectors	=	DB::table('sector_tbl')->orderBy('sectorname')->get();
+		
+		$positions	=	DB::table('position_tbl')->orderBy('consultantposition')->get();
+		
+		$levels	=	DB::table('remuneration_tbl')->select('experiencelevel')->where('experiencelevel','!=',0)->distinct('experiencelevel')->orderBy('experiencelevel')->get();
+		
+		return view('admin/manager/ajaxpages/orderwiseresourceTable', ['data' => $data,'sectors'=>$sectors,'positions'=>$positions,'levels'=>$levels]);
+
+    }
+	
+	public function viewResourceDetail(Request $request,$deploymentid=0)
+	{
+		$deploymentid	=	Crypt::decrypt($deploymentid);
+		$exists			=	DB::table('eoi_resource_deployment')->where('deploymentid',$deploymentid)->exists();
+		if(!$exists)
+		{
+			return response()->json(['status'=>500,'message'=>'Please check the deployment details.']);
+		}
+		$orderid	=	DB::table('eoi_resource_deployment')->where('deploymentid',$deploymentid)->value('orderid');
+		
+		$order		=	DB::table('eoi_work_order')->where('orderid',$orderid)->first();
+		
+		if($order->categoryid==2)
+		{
+			$resource	=	DB::table('eoi_resource_deployment as a')
+							->select('a.deploymentid','a.orderid','a.employee_code','a.name','a.mobilenumber','a.email','a.deployment_date','a.deployed_date','a.deployment_status','a.sectorid','a.positionid','a.lastdate','a.replaced_by_deployment_id','a.supporting_document')
+							->where('deploymentid',$deploymentid)
+							->first();
+			
+			$sectors	=	DB::table('sector_tbl')->orderBy('sectorname')->get();
+			$positions	=	DB::table('position_tbl')->orderBy('consultantposition')->get();
+			
+			$updates	=	DB::table('eoi_resource_deployment_updates as a')
+							->select('a.employee_code','a.name','a.mobilenumber','a.email','a.deployed_date','a.deployment_status','a.lastdate','a.updatedOn','b.sectorname','c.consultantposition','d.shortname as updatedBy','e.name as subUserName')
+							->leftJoin('sector_tbl as b','b.sectorid','=','a.sectorid')
+							->leftJoin('position_tbl as c','c.positionid','=','a.positionid')
+							->leftJoin('vendor_tbl as d','d.vendorid','=','a.vendorid')
+							->leftJoin('users_tbl as e','e.userid','=','a.subuserid')
+							->where('a.deploymentid',$deploymentid)
+							->orderBy('a.updatedOn','DESC')
+							->get();
+			
+			$htmlData 	= 	view('admin.manager.ajaxpages.resourceDetail',[
+								'resource'	=>	$resource,
+								'sectors'	=>	$sectors,
+								'positions'	=>	$positions,
+								'order'		=>	$order,
+								'updates'	=>	$updates,
+							])->render();
+			
+			return response()->json(['status'=>200,'message'=>'Resource Detail.','htmlData'=>$htmlData]);
+		}
+		if($order->categoryid==1)
+		{
+			$levels		=	DB::table('remuneration_tbl')
+							->select('experiencelevel')
+							->where('experiencelevel','!=',0)
+							->distinct('experiencelevel')
+							->orderBy('experiencelevel')
+							->get();
+			
+			$experiences=	DB::table('work_experience')
+							->select('workexperience')
+							->orderBy('experienceid')
+							->get();
+			
+			$resource	=	DB::table('eoi_resource_deployment as a')
+							->select('a.deploymentid','a.orderid','a.employee_code','a.name','a.mobilenumber','a.email','a.deployment_date','a.deployed_date','a.deployment_status','a.experiencelevel','a.experience','a.lastdate','a.replaced_by_deployment_id','a.supporting_document','a.role')
+							->where('deploymentid',$deploymentid)
+							->first();
+			
+			$order		=	DB::table('eoi_work_order')->where('orderid',$resource->orderid)->first();
+			
+		
+			$updates	=	DB::table('eoi_resource_deployment_updates as a')
+							->select('a.employee_code','a.name','a.mobilenumber','a.email','a.deployed_date','a.deployment_status','a.lastdate','a.updatedOn','b.shortname as updatedBy','c.name as subUserName','a.experience','a.experiencelevel')
+							->leftJoin('vendor_tbl as b','b.vendorid','=','a.vendorid')
+							->leftJoin('users_tbl as c','c.userid','=','a.subuserid')
+							->where('a.deploymentid',$deploymentid)
+							->orderBy('a.updatedOn','DESC')
+							->get();
+			
+			$htmlData 	= 	view('admin.manager.ajaxpages.resourceDetail',[
+								'resource'	=>	$resource,
+								'experiences'=>	$experiences,
+								'levels'	=>	$levels,
+								'order'		=>	$order,
+								'updates'	=>	$updates,
+							])->render();
+			
+			return response()->json(['status'=>200,'message'=>'Resource Detail.','htmlData'=>$htmlData]);
+		}
+	}
+	
+	public function updateResourceDetail(Request $request,$deploymentid=0)
+	{
+		$request->merge([
+			'deploymentid'     => Crypt::decrypt($request->deploymentid)
+		]);
+		
+		$rules = [
+		
+			'deploymentid'  	=> 	'required|exists:eoi_resource_deployment,deploymentid',
+			'employee_code' 	=> 	'nullable|max:100',
+			'name'          	=> 	'nullable|max:150',
+			'mobilenumber'  	=> 	'nullable|digits:10',
+			'email' 			=> 	'nullable|email:rfc,dns|max:150',
+			'deployment_status'	=> 	'nullable|in:Pending,Active,Extended,Cancelled,Released|max:10',
+			'deployed_date' 	=> 	'nullable|date_format:d-m-Y',
+			'released_date' 	=> 	'nullable|date_format:d-m-Y',
+			'role'				=>	'nullable|max:150',
+			'experiencelevel'   => 	'nullable|numeric',
+			'experience' 		=> 	['nullable', 'regex:/^[a-zA-Z0-9+.\(\)\{\} ]+$/'],
+			'sectorid'      	=> 	'nullable|numeric',
+			'positionid'    	=> 	'nullable|numeric',
+		];
+
+		$messages = [
+			'deploymentid.required'    => 'Deployment ID is required.',
+			'deploymentid.exists'      => 'Invalid deployment selected.',
+
+			'employee_code.required'   => 'Employee code is required.',
+			'employee_code.max'        => 'Maximum 100 characters allowed in employee code.',
+
+			'name.required'            => 'Employee name is required.',
+			'name.max'                 => 'Maximum 150 characters allowed in name.',
+
+			'mobilenumber.required'    => 'Mobile number is required.',
+			'mobilenumber.digits'      => 'Mobile number must be 10 digits.',
+
+			'email.email' 				=> 'Please enter a valid email address.',
+			'email.max'   				=> 'Email address must not exceed 150 characters.',
+
+			'deployment_status.in'		=>	'Please select a valid deployment status.',
+			'deployment_status.max' 	=> 	'Deployment status must not exceed 10 characters.',
+
+			'deployed_date.date_format'	=> 	'Deployment date must be in dd-mm-YYYY format.',
+			'released_date.date_format'	=> 	'Released date must be in dd-mm-YYYY format.',
+			
+			'role.max'                 	=> 	'Maximum 150 characters allowed in role.',
+
+			'experiencelevel.numeric'  	=> 	'Invalid experience level selected.',
+			'sectorid.numeric'         	=> 	'Invalid sector selected.',
+			'positionid.numeric'       	=> 	'Invalid position selected.',
+			'experience.regex'  		=> 	'The experience field may only contain letters, numbers, spaces, and the characters + . ( ) { }.',
+		];
+
+		$validatedData = $request->validate($rules, $messages);		
+		
+		if($validatedData['deployment_status']=='Released' && $validatedData['released_date']=='')
+		{
+			return response()->json(['status'=>500,'message'=>'Release Date is required when Deployment Status is Released.']);
+		}
+		if($validatedData['deployment_status']!='Released' && $validatedData['released_date']!='')
+		{
+			return response()->json(['status'=>500,'message'=>'If the release date is set, then the deployment status must be Released.']);
+		}
+		
+		try 
+		{
+			$resource	=	DB::table('eoi_resource_deployment')->where('deploymentid',$validatedData['deploymentid'])->first();
+			
+			$order		=	DB::table('eoi_work_order')
+							->where('orderid',$resource->orderid)
+							->where('isActiveOrder',1)
+							->first();
+			if(!$order)
+			{
+				return response()->json(['status'=>500,'message'=>'This detail cannot be updated because the order has been extended or has expired.']);
+			}
+			$vendor		=	DB::table('vendor_tbl')->where('vendorid',$order->vendorid)->first();
+			
+			$deployment	=	DB::table('eoi_resource_deployment')
+							->where('deploymentid',$validatedData['deploymentid'])
+							->first();
+			
+			if(!$deployment)
+			{
+				return response()->json(['status'=>500,'message'=>'Please check the deployment details.']);
+			}
+			
+			
+
+			if($validatedData['deployed_date'])
+			{
+				$validatedData['deployed_date']	=	date('Y\-m\-d',strtotime($validatedData['deployed_date']));
+			}
+			else
+			{
+				$validatedData['deployed_date']	=	NULL;
+			}
+
+			if($validatedData['released_date'])
+			{
+				$validatedData['released_date']	=	date('Y\-m\-d',strtotime($validatedData['released_date']));
+			}
+			else
+			{
+				$validatedData['released_date']	=	NULL;
+			}
+			
+			
+			$plainPassword	= 	$this->passwordService->generatePassword();
+			$hashedPassword = 	Hash::make($plainPassword);
+			
+			$rateid	=	DB::table('remuneration_rate_list')
+						->where('categoryid',$order->categoryid)
+						->where('isactive',1)
+						->value('rateid');
+						
+			$pricing=	DB::table('pricing_tbl')
+						->where('categoryid',$vendor->categoryid)
+						->where('tierid',$vendor->tierid)
+						->first();
+
+
+			if($order->categoryid==2)
+			{
+				$price	=	DB::table('remuneration_tbl')
+							->where('rateid',$resource->rateid)
+							->where('categoryid',$vendor->categoryid)
+							->where('tierid',$vendor->tierid)
+							->where('sectorid',$validatedData['sectorid'])
+							->where('positionid',$validatedData['positionid'])
+							->first();
+			}
+			if($order->categoryid==1)
+			{
+				$price	=	DB::table('remuneration_tbl')
+							->where('rateid',$resource->rateid)
+							->where('categoryid',$vendor->categoryid)
+							->where('tierid',$vendor->tierid)
+							->where('experiencelevel',$validatedData['experiencelevel'])
+							->first();
+			}
+			$data = [
+				'employee_code'		=>	$validatedData['employee_code'] ?? NULL,
+				'name'				=>	$validatedData['name'] ?? NULL,
+				'mobilenumber'		=>	$validatedData['mobilenumber'] ?? NULL,
+				'email'				=>	$validatedData['email'] ?? NULL,
+				'sectorid'			=>	$validatedData['sectorid'] ?? NULL,
+				'positionid'		=>	$validatedData['positionid'] ?? NULL,
+				'deployed_date'		=>	$validatedData['deployed_date'] ?? NULL,
+				'deployment_status'	=>	$validatedData['deployment_status'] ?? NULL,
+				'lastdate'			=>	$validatedData['released_date'] ?? NULL,
+				'experience'		=>	$validatedData['experience'] ?? NULL,
+				'experiencelevel'	=>	$validatedData['experiencelevel'] ?? 0,
+				'role'				=>	$validatedData['role'] ?? NULL,
+				'remunerationid'	=>	$price->remunerationid ?? 0,
+				'remuneration'		=>	$price->remuneration ?? 0,
+				'baseprice'			=>	$price->remuneration ?? 0,
+				'operating'			=>	$pricing->operatingmargin ?? 0,
+				'tax'				=>	$pricing->tax ?? 0,
+				'admincharge'		=>	$pricing->admincharge ?? 0,
+			];
+			
+			if($resource->userid==0)
+			{
+				if(!empty($validatedData['email']))
+				{
+					$emailExists	=	DB::table('users_tbl')
+										->where('email',$validatedData['email'])
+										->exists();
+
+					if($emailExists)
+					{
+						return response()->json([
+							'status' 	=> 	422,
+							'message'	=> 	'Email already exists.'
+						]);
+					}				
+				}				
+				$categoryid	=	DB::table('eoi_work_order')->where('orderid',$resource->orderid)->value('categoryid');
+				$user_id	=	DB::table('users_tbl')->insertGetId([
+									'name'			=>	$validatedData['name'] ?? NULL,
+									'mobilenumber'	=>	$validatedData['mobilenumber'] ?? NULL,
+									'email'			=>	$validatedData['email'] ?? NULL,
+									'password'		=>	$hashedPassword,
+									'pass_word'		=>	$plainPassword,
+									'isresource'	=>	1,
+									'issuper'		=>	1,
+									'isactive'		=>	1,
+									'usertype'		=>	'RESOURCE'
+								]);
+				
+				DB::table('resource_tbl')->insert([
+					'orderid'			=>	$resource->orderid,
+					'userid'			=>	$user_id,
+					'employee_code'		=>	$validatedData['employee_code'] ?? NULL,
+					'categoryid'		=>	$order->categoryid,
+					'tierid'			=>	$vendor->tierid,
+					'sectorid'			=>	$validatedData['sectorid'] ?? 0,
+					'positionid'		=>	$validatedData['positionid'] ?? 0,
+					'role'				=>	$validatedData['role'] ?? NULL,
+					'experiencelevel'	=>	$validatedData['experiencelevel'] ?? 0,
+					'remuneration'		=>	$price->remuneration,
+					'operating'			=>	$pricing->operatingmargin,
+					'tax'				=>	$pricing->tax,
+					'admin'				=>	$pricing->admincharge,
+					'deployed_date'		=>	$validatedData['deployed_date'] ?? NULL,
+					'joining_date'		=>	$validatedData['deployed_date'] ?? NULL,
+					'deploymenttype'	=>	$resource->deploymenttype,
+					'duration'			=>	$resource->duration,
+					'rateid'			=>	$resource->rateid,					
+				]);
+				
+				DB::table('eoi_resource_deployment')
+				->where('deploymentid',$resource->deploymentid)
+				->update([
+					'userid'	=>	$user_id
+				]);
+			}
+			else
+			{
+				DB::table('users_tbl')
+				->where('userid',$resource->userid)
+				->update([
+					'name'			=>	$validatedData['name'] ?? NULL,
+					'mobilenumber'	=>	$validatedData['mobilenumber'] ?? NULL,
+					'email'			=>	$validatedData['email'] ?? NULL,
+				]);
+				
+				DB::table('resource_tbl')
+				->where('userid',$resource->userid)
+				->update([
+					'orderid'			=>	$order->orderid,
+					'employee_code'		=>	$validatedData['employee_code'] ?? NULL,
+					'categoryid'		=>	$order->categoryid,
+					'tierid'			=>	$vendor->tierid,
+					'sectorid'			=>	$resource->sectorid,
+					'positionid'		=>	$resource->positionid,
+					'role'				=>	$resource->role,
+					'experiencelevel'	=>	$resource->experiencelevel,
+					'remuneration'		=>	$price->remuneration,
+					'operating'			=>	$pricing->operatingmargin,
+					'tax'				=>	$pricing->tax,
+					'admin'				=>	$pricing->admincharge,
+					'deployment_date'	=>	$resource->deployment_date,
+					'deployed_date'		=>	$resource->deployed_date,
+					'joining_date'		=>	$resource->deployment_date,
+					'rateid'			=>	$rateid,
+				]);
+
+			}
+				
+		
+			DB::table('eoi_resource_deployment')
+			->where('orderid',$order->orderid)
+			->where('deploymentid',$validatedData['deploymentid'])
+			->update($data);
+
+			$userId			= 	$request->session()->get('userId');
+			$vendorId		= 	$request->session()->get('vendorId') ?? 0;
+			$subUserId		=	$request->session()->get('SubUserId');
+
+			$history = [
+				'deploymentid'		=>	$validatedData['deploymentid'],
+				'updatedBy'    		=> 	$userId,
+				'updatedOn'    		=> 	now(),
+				'subuserid'    		=> 	$subUserId ?? 0,
+				'vendorid'     		=> 	$vendorId ?? 0,
+			];
+
+			$fields = [
+				'employee_code',
+				'name',
+				'mobilenumber',
+				'email',
+				'deployed_date',
+				'deployment_status',
+				'lastdate',
+				'role',
+				'experiencelevel',
+				'experience',
+				'sectorid',
+				'positionid'
+			];
+			
+			$hasChanges = false;
+
+			foreach($fields as $field)
+			{
+				$oldValue = $resource->$field ?? null;
+				$newValue = $data[$field] ?? null;
+
+				if(in_array($field, ['deployed_date', 'lastdate']))
+				{
+					$oldValue = $oldValue ? date('Y-m-d', strtotime($oldValue)) : null;
+					$newValue = $newValue ? date('Y-m-d', strtotime($newValue)) : null;
+				}
+
+				if($oldValue != $newValue)
+				{
+					$history[$field] = $oldValue;
+					$hasChanges = true;
+				}
+				else
+				{
+					$history[$field] = null;
+				}
+			}
+
+			if($hasChanges)
+			{
+				DB::table('eoi_resource_deployment_updates')->insert($history);
+			}			
+			
+			DB::commit();
+			
+			return response()->json([
+				'status'	=>	200,
+				'message' 	=>	'Resource detail updated successfully',
+			]);
+
+		}
+		catch(\Exception $e)
+		{
+			Log::error('Error '.$e->getMessage());
+			
+			return response()->json([
+				'status' 	=> 	500,
+				'message'	=> 	$e->getMessage()
+			]);
+		}
+	}	
 }
 
 

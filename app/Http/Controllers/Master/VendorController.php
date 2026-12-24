@@ -74,7 +74,7 @@ class VendorController extends Controller
 		$currentPage 	= 	$request->input('page',1);
 
         $vendors = DB::table('users_tbl as a')
-				->select('a.userid','a.name','a.mobilenumber','a.email','a.pass_word','c.tiername','b.vendorid')
+				->select('a.userid','a.name','a.mobilenumber','a.email','a.pass_word','c.tiername','b.vendorid','b.officelocation')
 				->leftJoin('vendor_tbl as b','b.userid','=','a.userid')
 				->leftJoin('tiermaster_tbl as c','c.tierid','=','b.tierid')
                 ->when($tierid!=0,function($query) use ($tierid){

@@ -160,9 +160,12 @@ $t=0;
 					<td rowspan="3" class="mytd text-left padding-2" style="vertical-align:top!important;">
 						<input type="hidden" name="records[{{ $eoi->recordid }}][recordid]" value="{{$eoi->recordid}}">
 						@if(session('vendorId')!=4 || $data->requestid!=177)
+						
+						@if(\Carbon\Carbon::parse($data->deadlinedate)->gt(now()))
 						<button type="button" class="btn btn-info gridbtn" id="uploadResume" style="width:100%;" onclick="UploadResume('{{Crypt::encrypt($eoi->recordid)}}')">
 							<i class="fa fa-upload"></i> Add Resume
 						</button>				
+						@endif
 						@endif
 					</td>
 				</tr>
@@ -217,10 +220,11 @@ $remark = preg_replace(
 				<td class="padding-8">
 				@if($data->categoryid==2)
 					@if($data->presentationfile!='')
+					@if(\Carbon\Carbon::parse($data->deadlinedate)->gt(now()))
 					<button type="button" class="btn btn-info gridbtn replacePresentationFile" style="width:130px;">
 						<i class="fa fa-file-o"></i> Replace File
 					</button>
-
+					@endif
 
 					<a href="{{ asset('storage/' . $data->presentationfile) }}" target="_blank">
 						<button type="button" class="btn btn-info gridbtn" style="width:100px;">
@@ -241,10 +245,11 @@ $remark = preg_replace(
 				<td class="padding-8">
 				@if($data->categoryid==2 || $data->categoryid==1 || $data->categoryid==3)
 					@if($data->signedcopyofeoi!='')
+					@if(\Carbon\Carbon::parse($data->deadlinedate)->gt(now()))
 					<button type="button" class="btn btn-info gridbtn replaceSignedCopyOfEoi" style="width:130px;">
 						<i class="fa fa-file-o"></i> Replace File
 					</button>
-
+					@endif
 					<a href="{{ asset('storage/' . $data->signedcopyofeoi) }}" target="_blank">
 						<button type="button" class="btn btn-info gridbtn" style="width:100px;">
 							<i class="fa fa-file-o"></i> View File
@@ -333,26 +338,18 @@ $remark = preg_replace(
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:nowrap;">
 
                 <!-- Email -->
-                <input type="text"
-                       name="otp_email"
-                       id="otp_email"
-                       class="form-control"
-                       style="width:300px; display:inline-block;"
-                       value=""
-                       placeholder="Email">
+                <input type="text" name="otp_email" id="otp_email" class="form-control" style="width:300px; display:inline-block;" value="" placeholder="Email">
 
                 <!-- Send OTP -->
                 <button type="button" id="sendOtpBtn" class="btn btn-info gridbtn" style="width:100px; white-space:nowrap;">Send OTP</button>
 
                 <!-- OTP + Verify -->
                 <div id="otpSection" style="display:none; align-items:center; gap:8px; flex-wrap:nowrap;">
-
                     <input type="text" name="otp" id="otp" class="form-control" style="width:150px; display:inline-block;" maxlength="6" inputmode="numeric" placeholder="6 digit OTP">
-
+					
                     <button type="button" id="verifyOtpBtn" class="btn btn-info gridbtn" style="width:100px; white-space:nowrap;">
                         Verify
                     </button>
-
                 </div>
 
                 <!-- Message -->

@@ -17,7 +17,7 @@ class PublishMail extends Mailable
 
     public function __construct($eoi)
     {
-        $this->eoi 		=	$eoi;
+        $this->eoi	=	$eoi;
     }
 
 

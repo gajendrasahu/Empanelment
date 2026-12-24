@@ -207,7 +207,7 @@ $t=0;
 											<i class="fa fa-eye"></i> Update Title
 										</button>
 
-										<a href="{{route('view.uploadedfile',Crypt($attach->attachmentfile))}}" target="_blank">
+										<a href="{{route('view.uploadedfile',Crypt::encrypt($attach->attachmentfile))}}" target="_blank">
 										<button type="button" class="btn btn-info" style="width:100px;">
 											<i class="fa fa-eye"></i> View File
 										</button>

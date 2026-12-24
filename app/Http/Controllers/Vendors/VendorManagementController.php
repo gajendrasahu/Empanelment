@@ -77,7 +77,7 @@ class VendorManagementController extends Controller
 			return redirect('dashboard');
 		}
         $rules = [
-			'invoice_number'	=>	'required|max:50',
+			'invoice_number'	=>	'required|max:100',
 			'invoice_date' 		=>	'required|date_format:d-m-Y',
 			'invoice_file'		=>	'required|file|mimes:pdf|max:10240',
 			'invoice_remark'	=>	'nullable|max:1000',
@@ -86,7 +86,7 @@ class VendorManagementController extends Controller
 
         $messages = [
 			'invoice_number.required'	=>	'Invoice number is mandatory',
-			'invoice_number.max'		=>	'Maximum 50 characters allowed',
+			'invoice_number.max'		=>	'Maximum 100 characters allowed',
 			'invoice_date.required'		=>	'Invoice date is mandatory',
 			'invoice_date.date_format'	=>	'Invalid invoice date provided',
 			'invoice_file.required' 	=> 	'Invoice file is mandatory',
@@ -722,12 +722,12 @@ public function storeMprAttendance(Request $request)
 	
     if(!$mprExists)
 	{
-        $rules['attendancefile'] = 'required|file|mimes:pdf|max:5120';
+        $rules['attendancefile'] = 'required|file|mimes:pdf|max:10240';
 		if($orderDetail->categoryid!=2)
 		{
-			$rules['mprfile']        = 'required|file|mimes:pdf|max:5120';
+			$rules['mprfile']        = 'required|file|mimes:pdf|max:10240';
 		}
-        $rules['supportingfile'] = 'nullable|file|mimes:pdf|max:5120';
+        $rules['supportingfile'] = 'nullable|file|mimes:pdf|max:10240';
 
     }
 	else
@@ -756,26 +756,26 @@ public function storeMprAttendance(Request $request)
 		
 		if(!empty($summary->attendance_file))
 		{
-			$rules['attendancefile'] = 'nullable|file|mimes:pdf|max:5120';
+			$rules['attendancefile'] = 'nullable|file|mimes:pdf|max:10240';
 		}
 		else
 		{
-			$rules['attendancefile'] = 'required|file|mimes:pdf|max:5120';
+			$rules['attendancefile'] = 'required|file|mimes:pdf|max:10240';
 		}
 		
 		if($orderDetail->categoryid!=2)
 		{
 			if(!empty($summary->mpr_file))
 			{
-				$rules['mprfile'] = 'nullable|file|mimes:pdf|max:5120';
+				$rules['mprfile'] = 'nullable|file|mimes:pdf|max:10240';
 			}
 			else
 			{
-				$rules['mprfile'] = 'required|file|mimes:pdf|max:5120';
+				$rules['mprfile'] = 'required|file|mimes:pdf|max:10240';
 			}
 		}
 		
-        $rules['supportingfile'] = 'nullable|file|mimes:pdf|max:5120';
+        $rules['supportingfile'] = 'nullable|file|mimes:pdf|max:10240';
     }
 
     /*
@@ -957,7 +957,8 @@ public function storeMprAttendance(Request $request)
                 $holidayDates[] = $date->toDateString();
             }
         }
-
+		
+		/*
         $holidayRecords = DB::table('holiday_tbl')
             ->where(function ($query) use ($start, $end) {
 
@@ -985,19 +986,97 @@ public function storeMprAttendance(Request $request)
                     });
             })
             ->get();
+		*/
 
+		$holidayRecords = DB::table('holiday_tbl')
+			->where(function ($query) use ($start, $end) {
+
+				// Normal holidays
+				$query->where(function ($q) use ($start, $end) {
+
+					$q->where('start_date', '<=', $end->toDateString())
+					  ->where('end_date', '>=', $start->toDateString());
+
+				})
+
+				// Recurring yearly holidays
+				->orWhere(function ($q) {
+
+					$q->where('is_recurring', 1)
+					  ->where('recurring_type', 'yearly');
+
+				});
+			})
+			->get();
+		
         /*
         |--------------------------------------------------------------------------
         | Add Configured Holidays
         |--------------------------------------------------------------------------
         */
-        foreach ($holidayRecords as $holiday) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | Recurring Yearly Holiday
-            |--------------------------------------------------------------------------
-            */
+		foreach ($holidayRecords as $holiday)
+		{
+			if($holiday->is_recurring == 1 && $holiday->recurring_type == 'yearly')
+			{
+				$originalStart	= 	Carbon::parse($holiday->start_date);
+				$originalEnd 	=	Carbon::parse($holiday->end_date);
+
+				for($year=$start->year; $year<=$end->year; $year++)
+				{
+
+					$holidayStart = Carbon::create(
+						$year,
+						$originalStart->month,
+						$originalStart->day
+					)->startOfDay();
+
+					$holidayEnd = Carbon::create(
+						$year,
+						$originalEnd->month,
+						$originalEnd->day
+					)->startOfDay();
+
+					for (
+						$date = $holidayStart->copy();
+						$date->lte($holidayEnd);
+						$date->addDay()
+					) {
+
+						if ($date->betweenIncluded(
+							$start->copy()->startOfDay(),
+							$end->copy()->startOfDay()
+						)) {
+							$holidayDates[] = $date->toDateString();
+						}
+					}
+				}
+
+			}
+			else
+			{
+				$holidayStart = Carbon::parse($holiday->start_date)->startOfDay();
+				$holidayEnd = Carbon::parse($holiday->end_date)->startOfDay();
+
+				for(
+					$date = $holidayStart->copy();
+					$date->lte($holidayEnd);
+					$date->addDay()
+				) {
+
+					if ($date->betweenIncluded(
+						$start->copy()->startOfDay(),
+						$end->copy()->startOfDay()
+					)) {
+						$holidayDates[] = $date->toDateString();
+					}
+				}
+			}
+		}
+
+		
+		/*
+        foreach ($holidayRecords as $holiday) {
             if ($holiday->is_recurring && $holiday->recurring_type === 'yearly')
 			{
 
@@ -1030,11 +1109,6 @@ public function storeMprAttendance(Request $request)
                         ->startOfDay();
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | Add Holiday Dates
-            |--------------------------------------------------------------------------
-            */
             for (
                 $date = $holidayStart->copy();
                 $date->lte($holidayEnd);
@@ -1051,7 +1125,7 @@ public function storeMprAttendance(Request $request)
                 }
             }
         }
-
+		*/
         /*
         |--------------------------------------------------------------------------
         | Remove Duplicate Holidays
@@ -1072,17 +1146,17 @@ public function storeMprAttendance(Request $request)
         | POSTED VALUES
         |--------------------------------------------------------------------------
         */
-        $postedTotalDays = (int) $request->input('total_days');
+        $postedTotalDays 	= (int) $request->input('total_days');
 
-        $postedCountDays = (int) $request->input('count_days');
+        $postedCountDays 	= (int) $request->input('count_days');
 
-        $presents = (int) $request->input('presents', 0);
+        $presents 			= (float) $request->input('presents', 0);
 
-        $absents = (int) $request->input('absents', 0);
+        $absents 			= (float) $request->input('absents', 0);
 
-        $leaves = (int) $request->input('leaves', 0);
+        $leaves 			= (float) $request->input('leaves', 0);
 
-        $holidays = (int) $request->input('holidays', 0);
+        $holidays 			= (float) $request->input('holidays', 0);
 
         /*
         |--------------------------------------------------------------------------
@@ -1421,7 +1495,7 @@ public function storeMprAttendance(Request $request)
         $mprfile        = null;
         $supportingfile = null;
 
-        if ($request->hasFile('attendancefile')) {
+        if($request->hasFile('attendancefile')) {
 
             $attendancefile =
                 $request->file('attendancefile')
@@ -3498,6 +3572,15 @@ public function storeMprAttendance(Request $request)
 			$requestId	=	$floated->requestid;
 			
 			$eoi		=	DB::table('eoi_request')->where('requestid',$requestId)->first();
+
+			if($eoi && \Carbon\Carbon::parse($eoi->deadlinedate)->lt(now()))
+			{
+				return response()->json([
+					'errors' => [
+						'error' => ["The submission deadline has passed. Resume uploads are closed."]
+					]
+				], 422);
+			}
 			
 			if($eoi->categoryid==2)
 			$required	=	1;

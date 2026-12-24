@@ -271,16 +271,10 @@ class FinanceModule extends Controller
 					})
 					->values();
 		
-		$firms	=	DB::table('vendor_tbl as a')
-					->select('a.vendorid','a.companyname','a.shortname')
-					->join('vendor_invoices as b','b.vendorid','=','a.vendorid')
-					->distinct()
-					->whereNull('a.parentVendorId')
-					->orderBy('a.companyname')
-					->get();
 		
-		$departments=	$this->utility->getDepartments();
-		$managers	=	$this->utility->getProjectManagers();
+		$firms		=	$this->utility->getInvoicedFirms();
+		$departments=	$this->utility->getInvoicedDepartments();
+		$managers	=	$this->utility->getInvoicedProjectManagers();
 		$category	=	$this->utility->getCategories();
 		
 		

@@ -48,6 +48,7 @@ class EoiController extends Controller
 	protected $usr;
 	protected $featureService;
 	protected $dateService;
+	
 	public function __construct(LogServices $logService,TierWiseDataService $priceService,PdfServices $pdfService,FeatureService $featureService,DateAvailabilityService $dateService,Request $request)
 	{
 		$this->dateService 		= 	$dateService;
@@ -1469,6 +1470,7 @@ class EoiController extends Controller
 			{
 				$officialemail	=	DB::table('department_tbl')->where('userid',$usrType->userid)->value('officialemail');
 			}
+
 
 			if($this->featureService->isEmailEnabled())
 			{
@@ -3575,6 +3577,7 @@ public function downloadAllFiles(Request $request, $recordid)
 				break;
 			}
 			$tier_html	= view('admin.viewpages.awd_tier_html_without_price_withindex',['data'=>$data,'detail'=>$detail])->render();			
+
 			$resource_summary	=	$this->priceService->getAwdResourceSummary($requestid);
 			$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
 
@@ -3587,6 +3590,7 @@ public function downloadAllFiles(Request $request, $recordid)
 			$detail		=	$this->priceService->getCaPrice($requestid,$data->categoryid,NULL,$rateid,NULL);
 
 			$tier_html	= view('admin.viewpages.ca_tier_html_without_price_withindex',['data'=>$data,'detail'=>$detail])->render();			
+
 			$resource_summary	=	$this->priceService->getAwdResourceSummary($requestid);
 			$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
 
@@ -3734,8 +3738,7 @@ public function downloadAllFiles(Request $request, $recordid)
 
 		/* FOR TIER 1 DATA START*/
 		if($data->categoryid==2)
-		{		
-	
+		{
 			$html = [];
 			foreach($tiers as $tier)
 			{
@@ -3744,6 +3747,10 @@ public function downloadAllFiles(Request $request, $recordid)
 				$html[] 	= 	view('admin.viewpages.csf_tier_html_without_price',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
 				break;
 			}
+
+			$resource_summary	=	$this->priceService->getCsfResourceSummary($data->requestid);
+			$team_composition 	= 	view('admin.viewpages.team_composition',['resource_summary'=>$resource_summary])->render();
+
 			
 			return view('admin/ajaxpages/eoiPreviewPrintable', [
 				'data'				=>	$data,
@@ -3751,6 +3758,7 @@ public function downloadAllFiles(Request $request, $recordid)
 				'user'				=>	$user,
 				'categoryid'		=>	$data->categoryid,
 				'html'				=>	$html,
+				'team_composition'	=>	$team_composition
 			]);
 		}
 		if($data->categoryid==1)
@@ -3763,6 +3771,9 @@ public function downloadAllFiles(Request $request, $recordid)
 				$html[] 	= 	view('admin.viewpages.awd_tier_html_without_price',['pricing'=>$pricing,'data'=>$data,'detail'=>$detail])->render();
 				break;
 			}
+
+			$resource_summary	=	$this->priceService->getAwdResourceSummary($data->requestid);
+			$team_composition 	= 	view('admin.viewpages.team_awd_composition',['resource_summary'=>$resource_summary])->render();
 			
 			return view('admin/ajaxpages/eoiPreviewPrintable', [
 				'data'				=>	$data,
@@ -3770,6 +3781,7 @@ public function downloadAllFiles(Request $request, $recordid)
 				'user'				=>	$user,
 				'categoryid'		=>	$data->categoryid,
 				'html'				=>	$html,
+				'team_composition'	=>	$team_composition
 			]);
 		}
 	}

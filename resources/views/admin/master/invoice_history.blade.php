@@ -73,12 +73,14 @@ $t=1;
 					<td colspan="5" style="padding:5px!important;">
 						<input type="hidden" name="record_ids" id="record_ids" value="">
 						<input type="hidden" name="form_token" id="form_token" value="{{$token}}">
+
 						<select name="pagesize" id="pagesize" class="select2" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}')" data-width="95" data-placeholder="RECORDS">
 							<option value="300">300</option>
 							<option value="500">500</option>
 							<option value="1000">1000</option>
 						</select>
-						<select class="select2" name="mpr_month" id="mpr_month" onKeyPress="return OnKeyPress(this, event)" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}');" data-width="120" data-placeholder="Month">
+
+						<select class="select2" name="mpr_month" id="mpr_month" onKeyPress="return OnKeyPress(this, event)" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}')" data-width="120" data-placeholder="Month">
 							<option value=""></option>
 							@foreach ($months as $itm)
 							<option value="{{ $itm['value'] }}">{{ $itm['label'] }}</option>
@@ -92,21 +94,21 @@ $t=1;
 							@endforeach
 						</select>
 
-						<select class="select2" name="vendor_id" id="vendor_id" onKeyPress="return OnKeyPress(this, event)" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}');" data-placeholder="Firm Name" data-width="220">
+						<select class="select2" name="vendor_id" id="vendor_id" onKeyPress="return OnKeyPress(this, event)" onchange="filterDropdown('vendor_id','{{ route('filter.data') }}')" data-placeholder="Firm Name" data-width="220">
 							<option value=""></option>
 							@foreach ($firms as $itm)
 							<option value="{{ $itm->vendorid }}">{{ $itm->companyname }} [{{ $itm->shortname }}]</option>
 							@endforeach
 						</select>
 
-						<select class="select2" name="department_id" id="department_id" onKeyPress="return OnKeyPress(this, event)" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}');" data-placeholder="Department" data-width="220">
+						<select class="select2" name="department_id" id="department_id" onchange="filterDropdown('department_id','{{ route('filter.data') }}')" onKeyPress="return OnKeyPress(this, event)" data-placeholder="Department" data-width="220">
 							<option value=""></option>
 							@foreach ($departments as $itm)
 							<option value="{{ $itm->departmentid }}">{{ $itm->shortname }} - {{ $itm->departmentname }}</option>
 							@endforeach
 						</select>
 
-						<select class="select2" name="manager_id" id="manager_id" onKeyPress="return OnKeyPress(this, event)" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}');" data-placeholder="Project Manager" data-width="220">
+						<select class="select2" name="manager_id" id="manager_id" onchange="filterDropdown('manager_id','{{ route('filter.data') }}')" onKeyPress="return OnKeyPress(this, event)" data-placeholder="Project Manager" data-width="220">
 							<option value=""></option>
 							@foreach ($managers as $itm)
 							<option value="{{ $itm->departmentid }}">{{ $itm->departmentname }}</option>
@@ -115,7 +117,7 @@ $t=1;
 					
 						<div style="width:100%;" class="mt-10"></div>
 
-						<select class="select2" name="category_id" id="category_id" onKeyPress="return OnKeyPress(this, event)" onchange="loadData(1,'{{ route('admininvoicehistory.html') }}');" data-placeholder="Category" data-width="150">
+						<select class="select2" name="category_id" id="category_id" onKeyPress="return OnKeyPress(this, event)" data-placeholder="Category" data-width="150">
 							<option value=""></option>
 							@foreach ($category as $itm)
 							<option value="{{ $itm->categoryid }}">{{ $itm->jobcategory }}</option>
@@ -280,6 +282,189 @@ function addPayment()
 
     form.submit();
 }
+
+
+
+
+
+/*
+|--------------------------------------------------------------------------
+| Original Dropdown Options
+|--------------------------------------------------------------------------
+*/
+
+var original_vendor_options     = $('#vendor_id').html();
+var original_department_options = $('#department_id').html();
+var original_manager_options    = $('#manager_id').html();
+
+var invoice_history_url = '{{ route('admininvoicehistory.html') }}';
+
+
+
+/*
+|--------------------------------------------------------------------------
+| Update Dropdown
+|--------------------------------------------------------------------------
+*/
+
+function updateDropdown(selector, html, selectedValue)
+{
+    var $select = $(selector);
+
+    $select.html(html);
+
+    var value = selectedValue || '';
+
+    // Preserve selected value only if it exists in the updated options
+    if (value !== '' && $select.find('option[value="' + value + '"]').length === 0)
+    {
+        value = '';
+    }
+
+    $select.val(value);
+
+    // Refresh Select2 without triggering the inline onchange handler
+    $select.trigger('change.select2');
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Reset All Dropdowns
+|--------------------------------------------------------------------------
+*/
+
+function resetAllDropdowns()
+{
+    $('#vendor_id').html(original_vendor_options).val('');
+    $('#department_id').html(original_department_options).val('');
+    $('#manager_id').html(original_manager_options).val('');
+
+    // Refresh Select2
+    $('#vendor_id, #department_id, #manager_id').trigger('change.select2');
+
+    loadData(1, invoice_history_url);
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Main Filter Function
+|--------------------------------------------------------------------------
+*/
+
+function filterDropdown(changed_field, r1)
+{
+    var vendor_id     = $('#vendor_id').val() || '';
+    var department_id = $('#department_id').val() || '';
+    var manager_id    = $('#manager_id').val() || '';
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 1. All Filters Cleared
+    |--------------------------------------------------------------------------
+    */
+
+    if (!vendor_id && !department_id && !manager_id)
+    {
+        resetAllDropdowns();
+        return false;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2. Another Filter Already Selected
+    |--------------------------------------------------------------------------
+    */
+
+    var otherFilterSelected = false;
+
+    switch (changed_field)
+    {
+        case 'vendor_id':
+            otherFilterSelected = !!(department_id || manager_id);
+            break;
+
+        case 'department_id':
+            otherFilterSelected = !!(vendor_id || manager_id);
+            break;
+
+        case 'manager_id':
+            otherFilterSelected = !!(vendor_id || department_id);
+            break;
+    }
+
+    if (otherFilterSelected)
+    {
+        loadData(1, invoice_history_url);
+        return false;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. First Selection - AJAX Filtering
+    |--------------------------------------------------------------------------
+    */
+
+    $.ajax({
+        url: r1,
+        type: 'GET',
+        dataType: 'json',
+
+        data: {
+            changed_field:changed_field,
+            vendor_id:vendor_id,
+            department_id:department_id,
+            manager_id:manager_id
+        },
+
+        success: function(data)
+        {
+            /*
+            |--------------------------------------------------------------------------
+            | Vendor Selected: Update Department and Manager
+            |--------------------------------------------------------------------------
+            */
+
+            if (data.department_html !== undefined)
+            {
+                updateDropdown('#department_id',data.department_html,department_id);
+            }
+
+            if (data.manager_html !== undefined)
+            {
+                updateDropdown('#manager_id',data.manager_html,manager_id);
+            }
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Department / Manager Selected: Update Vendor
+            |--------------------------------------------------------------------------
+            */
+
+            if (data.vendor_html !== undefined)
+            {
+                updateDropdown('#vendor_id',data.vendor_html,vendor_id);
+            }
+
+            loadData(1, invoice_history_url);
+        },
+
+        error: function(xhr)
+        {
+            console.error('Filter AJAX Error:', xhr.responseText);
+        }
+    });
+
+    return false;
+}
+
+
+
 </script>
 <script src="{{ asset('panel/assets/js/master.js') }}"></script>
 <script src="{{ asset('panel/assets/js/datatablePaginationWithFilter.js') }}"></script>

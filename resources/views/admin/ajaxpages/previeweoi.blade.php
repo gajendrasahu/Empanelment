@@ -75,7 +75,7 @@ td
 </style>
 </head>
 <body>
-  
+@if($data->categoryid==2)
 <table style="width:100%; height:11.69in; text-align:center; border:none!important; background-color:#95b3d7;">
 	<tr>
 		<td style="width:40%;"></td>
@@ -98,7 +98,39 @@ Chhattisgarh–492001<br>Tel.: +91-771-
 		</td>
 	</tr>
 </table>
-
+@else
+<table style="width:99.8%; height:11.69in; border:none!important; background-image:url('{{ asset('panel/assets/images/basic/templatebg.png') }}'); background-repeat:no-repeat; background-position:left top; background-size:auto 100%;">
+    <tr style="height:180px;">
+        <td style="text-align:center; vertical-align:middle!important;">
+            <img src="{{ asset('panel/assets/images/basic/chips-label.png') }}" style="width:93%;" alt="Chips Label">
+        </td>
+    </tr>
+    <tr style="height:400px; line-height:40px;">
+        <td style="text-align:center; vertical-align:middle!important;">
+			<span style="font-size:50px;">Expression of Interest<br>(EoI)</span><br><br>
+			<span style="font-size:20px; padding:30px 0px 30px 0px!important;">{{$data->projecttitle}}</span>
+        </td>
+    </tr>
+    <tr style="height:150px;">
+        <td style="text-align:center; vertical-align:bottom!important;">
+		<br><br><br><br>
+		<img src="{{ asset('panel/assets/images/basic/logo.png') }}" style="width:200px;" alt="Chips Logo">
+		<br>
+		<span style="font-size:16px; line-height:1.4;">
+		Chhattisgarh Infotech Promotion Society<br>
+(CHiPS), State Data Center Building, Near<br>
+Police Control Room, Civil Lines,<br>
+Raipur, Chhatttisgarh-492001.<br>Email : ceochips@nic.in
+		</span>
+        </td>
+    </tr>
+    <tr>
+        <td style="text-align:center; vertical-align:middle!important;">
+			
+        </td>
+    </tr>
+</table>	
+@endif
 <div class="page-break"></div>
  
 @if($data->page_indexing!='')

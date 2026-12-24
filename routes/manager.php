@@ -100,6 +100,17 @@ Route::middleware(['isLoggedIn','check.method','role:PROJECT MANAGER'])->control
 
    Route::get('/master/update/eoidetail/{recordid}','updateEoiDetail')->name('update.eoidetail'); 
    Route::get('/master/update/confirm/{recordid}','updateEoiConfirmation')->name('update.confirm'); 
+
+
+   // Work Order Wise Resource
+   Route::get('/master/pm/orderresources','orderWiseResource')->name('pm.orderresources');
+   Route::get('/master/pmorderwiseresource/html','getOrderWiseResource')->name('pmorderwiseresource.html');
+   
+   Route::get('/master/workordervendor/replaceresource/{deploymentid?}','replaceResourceInOrder')->name('workordervendor.replaceresource');
+   Route::post('/master/store/replaceresourcevendor/{deploymentid?}','storeResourceReplacement')->name('store.replaceresourcevendor');
+
+   Route::post('/master/view/pmresourcedetail/{deploymentid?}','viewResourceDetail')->name('view.pmresourcedetail');   
+   Route::post('/master/pmresource/update/{deploymentid?}','updateResourceDetail')->name('pmresource.update');
    
 });
 

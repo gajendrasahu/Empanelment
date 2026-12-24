@@ -130,6 +130,7 @@ class MasterController extends Controller
 		Session::put('form_token', $token);
         return view('admin/master/committee_add',compact('token'));
     }
+
     public function storeCommitteeMember(Request $request,$recordid)
 	{        
         $rules = [
@@ -142,31 +143,32 @@ class MasterController extends Controller
         ];
 
         $messages = [
-            'name.required'			=> 'Name is required',
-			'name.max'				=> 'Invalid name',
-			'name.regex'			=> 'Invalid name',
-			'mobilenumber.regex' 	=> 'Invalid mobile number',
-			'email.email' 			=> 'Invalid email address',
-			'designation.required' 	=> 'Designation is required',
-			'designation.max' 		=> 'Maximum length is 100',
-			'designation.regex' 	=> 'Invalid designation name',
-			'department.max' 		=> 'Maximum length is 150',
-			'department.regex' 		=> 'Invalid department name',
-			'remark.max' 			=> 'Maximum length is 300',
-			'remark.regex' 			=> 'Remark can only contain letters, spaces, and . , ! ? - _ characters.',
+            'name.required'			=> 	'Name is required',
+			'name.max'				=> 	'Invalid name',
+			'name.regex'			=> 	'Invalid name',
+			'mobilenumber.regex' 	=> 	'Invalid mobile number',
+			'email.email' 			=> 	'Invalid email address',
+			'designation.required' 	=> 	'Designation is required',
+			'designation.max' 		=> 	'Maximum length is 100',
+			'designation.regex' 	=> 	'Invalid designation name',
+			'department.max' 		=> 	'Maximum length is 150',
+			'department.regex' 		=> 	'Invalid department name',
+			'remark.max' 			=> 	'Maximum length is 300',
+			'remark.regex' 			=> 	'Remark can only contain letters, spaces, and . , ! ? - _ characters.',
         ];
-		Log::info('Error: ');
-        $validatedData 	= $request->validate($rules,$messages);
-		$userId     	= $request->session()->get('userId');
-		$userName   	= $request->session()->get('userName');
-		$currentDateTime= now();
-		$creationdate  	= $currentDateTime->format('Y-m-d H:i:s');
 
-		$submittedtoken = $request->input('form_token');
-		$sessiontoken 	= Session::pull('form_token');
+        $validatedData 	= 	$request->validate($rules,$messages);
+		$userId     	= 	$request->session()->get('userId');
+		$userName   	= 	$request->session()->get('userName');
+		$currentDateTime= 	now();
+		$creationdate  	= 	$currentDateTime->format('Y-m-d H:i:s');
+
+		$submittedtoken = 	$request->input('form_token');
+		$sessiontoken 	=	Session::pull('form_token');
+
 		if($submittedtoken!==$sessiontoken)
 		{
-			return back()->with('fail', 'The form was submitted successfully. Additional submissions were detected and have been ignored to prevent duplication.');
+			return back()->with('fail','The form was submitted successfully. Additional submissions were detected and have been ignored to prevent duplication.');
 		}		
 
 		if($recordid==0)
@@ -219,26 +221,28 @@ class MasterController extends Controller
 			}			
 		}
     }
+	
     public function getCommitteeMemberData(Request $request)
 	{
 		$pagesearch =	$request->input('pagesearch');
 		$pagesize	=	$request->input('pagesize');
 		$currentPage= 	$request->input('page', 1);
-        $data = DB::table('committee_member as a')
-				->select('a.*')
-                ->when($pagesearch!='',function($query) use ($pagesearch){
-                    return $query->where('a.name','like','%'.$pagesearch.'%')
-								 ->orwhere('a.designation','like','%'.$pagesearch.'%')
-								 ->orwhere('a.mobilenumber','like','%'.$pagesearch.'%');;
-                })
-                ->where('a.usertype','CHIPS')
-				->orderBy('a.name')
-				->paginate($pagesize,['*'],'page',$currentPage);
+        $data 		= 	DB::table('committee_member as a')
+						->select('a.*')
+						->when($pagesearch!='',function($query) use ($pagesearch){
+							return $query->where('a.name','like','%'.$pagesearch.'%')
+										 ->orwhere('a.designation','like','%'.$pagesearch.'%')
+										 ->orwhere('a.mobilenumber','like','%'.$pagesearch.'%');;
+						})
+						->where('a.usertype','CHIPS')
+						->orderBy('a.name')
+						->paginate($pagesize,['*'],'page',$currentPage);
 		
         //return view('admin/ajaxpages/stateTable', compact('data','pagesize'))->render();
-		return view('admin/ajaxpages/committeememberTable', ['data' => $data]);
+		return view('admin/ajaxpages/committeememberTable',['data' => $data]);
 
     }
+	
     public function editCommitteeMember($recordid)
 	{
 		$data = DB::table('committee_member')->where('memberid','=',Crypt::decrypt($recordid))->first();

@@ -21,6 +21,8 @@ use App\Http\Controllers\Master\RolePermissionController;
 use App\Http\Controllers\Master\CommunicationController;
 use App\Http\Controllers\Master\OrderValueController;
 use App\Http\Controllers\Master\AdminPreBidQuery;
+use App\Http\Controllers\Master\FilterController;
+use App\Http\Controllers\Master\EoIOTPVerification;
 use App\Http\Controllers\Master\CommitteeMember;
 use App\Http\Controllers\Master\CalendarController;
 use App\Http\Controllers\Master\RemunerationController;
@@ -295,7 +297,6 @@ Route::middleware(['isLoggedIn','permission','check.method','role:ADMIN'])->cont
    
    Route::post('/master/published/firms/{requestid?}','publishedFirms')->name('published.firms');
    
-   
    Route::get('/master/send/approvalform/{requestid?}','showApprovalForm')->name('send.approvalform');
    Route::post('/master/sendto/approval','sendToApproval')->name('sendto.approval');
    
@@ -324,6 +325,7 @@ Route::middleware(['isLoggedIn','permission','check.method','role:ADMIN'])->cont
    Route::post('/master/update/projectname','updateProjectName')->name('update.projectname');
    
    Route::get('/master/allow/addition/{requestid?}/{allow_type?}','allowAddition')->name('allow.addition');
+   
 });
 
 
@@ -333,12 +335,12 @@ Route::controller(EoiController::class)->group( function()
 });
 
 
-Route::middleware(['isLoggedIn','permission','check.method', 'role:ADMIN'])->controller(WorkOrderController::class)->group(function()
+Route::middleware(['isLoggedIn','permission','check.method','role:ADMIN'])->controller(WorkOrderController::class)->group(function()
 {
    Route::get('/master/workorder/list/{firm_type?}','workOrderList')->name('workorder.list');
-   Route::get('/master/workorders/list/{search?}','workOrdersList')->where('search', '.*')->name('workorders.list');
+   Route::get('/master/workorders/list/{search?}','workOrdersList')->where('search','.*')->name('workorders.list');
    Route::get('/master/orderlist/html','getWorkOrderData')->name('orderlist.html');
-   Route::get('/master/export/orderdata','exportOrderData')->name('export.orderdata');   
+   Route::get('/master/export/orderdata','exportOrderData')->name('export.orderdata');
    
    Route::get('/master/set/orderdate/{orderid}','setOrderDate')->middleware('pdf.security')->name('set.orderdate');
    Route::post('/master/update/workorderdate/{orderid}','updateWorkOrderDate')->middleware('pdf.security')->name('update.workorderdate');
@@ -1346,6 +1348,20 @@ Route::middleware(['isLoggedIn','permission','role:ADMIN'])->controller(FinanceD
    Route::get('/finance/department/balance','index')->name('finance.department.balance');
    Route::get('/finance/department/availablefund','getDepartmentAvailableFund')->name('finance.department.availablefund');
 });
+
+
+Route::middleware(['isLoggedIn','permission','role:ADMIN'])->controller(FilterController::class)->group(function()
+{
+	Route::get('/filter/data','getFilteredData')->name('filter.data');
+});
+
+Route::middleware(['isLoggedIn','permission','role:DEPARTMENT,PROJECT MANAGER'])->controller(EoIOTPVerification::class)->group(function()
+{
+   Route::post('/master/send/eoi/verification/otp','sendEoIVerificationOtp')->name('send.eoi.verification.otp');
+   Route::post('/master/eoi/otp/verification','verifyEoITorOtp')->name('eoi.otp.verification');
+
+});
+
 
 /*
 Route::fallback(function () {

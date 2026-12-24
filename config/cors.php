@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
-    'allowed_origins' => ['http://empl.cgstate.gov.in','https://empl.cgstate.gov.in','http://127.0.0.1:8000','https://empl.vaarnikaenterprises.com'],
+    'allowed_origins' => ['http://empl.cgstate.gov.in','https://empl.cgstate.gov.in','http://127.0.0.1:8000','http://127.0.0.1:8001','https://empl.vaarnikaenterprises.com'],
 
     'allowed_origins_patterns' => [],
 

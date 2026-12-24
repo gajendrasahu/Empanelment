@@ -33,12 +33,6 @@
 						</a>
 						<b class="arrow"></b>
 					</li>
-					<li @if(session('adminsubmenu') === 'addmenu') class="active" @endif>
-						<a href="{{ route('add.rolepermission') }}">
-							<i class="menu-icon fa fa-caret-right"></i> Map Role Permissions
-						</a>
-						<b class="arrow"></b>
-					</li>
 				</ul>
 			</li>
 		@endif
